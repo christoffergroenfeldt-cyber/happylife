@@ -35,6 +35,7 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS_AHEAD = 365
@@ -546,7 +547,9 @@ async def queue_homework(db, user, items):
     texts = [t for t in texts if t[7] or t[0] == 'opgave']
     if not texts:
         return
-    h = hashlib.sha256(json.dumps([date.today().isoformat(), texts]).encode()).hexdigest()
+    # the prompt is part of the hash, so a changed prompt makes a new list at the next run
+    prompt = (Path(__file__).with_name('lektier-prompt.md')).read_text(encoding='utf-8')
+    h = hashlib.sha256(json.dumps([date.today().isoformat(), texts, prompt]).encode()).hexdigest()
     if await db.rpc('school_homework_hash', {'p_key': KEY, 'p_user': user}) == h:
         return
     HOMEWORK_JOBS.append({
