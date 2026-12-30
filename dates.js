@@ -91,7 +91,7 @@ export function periodKey(task, today) {
     const lead = task.event_every_weeks ? 1 : EVENT_LEAD_DAYS;
     return daysBetween(today, deadline) > lead ? null : occ;
   }
-  if (task.start_date && today < task.start_date && task.recurrence !== 'once') return null;
+  if (task.start_date && today < task.start_date) return null;
   switch (task.recurrence) {
     case 'daily': return today;
     case 'weekdays': return isWeekend(today) ? null : today;

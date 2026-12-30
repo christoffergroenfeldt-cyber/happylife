@@ -700,3 +700,7 @@ button.row.yp-item { width: 100%; text-align: left; background: none; border: 0;
 .yp-item .preview { font-size: .85em; opacity: .7; margin-top: 2px; }
 .yp-item.now { box-shadow: inset 3px 0 0 var(--accent, #4b7d33); }
 .yp-subj { margin-top: 6px; }
+
+/* a task row that opens its text */
+button.task-open { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; box-shadow: none; }
+.facit summary { cursor: pointer; font-weight: 700; padding: 8px 0; }

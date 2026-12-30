@@ -13,7 +13,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '55'; // keep in step with CACHE in sw.js
+const APP_VERSION = '56'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -187,7 +187,7 @@ async function loadAll() {
     S.schoolRead = new Set((sr.data || []).map((r) => r.message_id));
     S.schoolItems = si.data || [];
     S.homework = hw.data || [];
-    S.plans = yp.data || [];
+    S.yearPlans = yp.data || [];
     S.planItems = ypi.data || [];
   }
 }
@@ -344,7 +344,7 @@ function render() {
   if (!S.session) return renderAuth();
   if (!S.me) return renderSetup();
   const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), 'moments', 'calendar', 'family'];
-  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.plans?.length) && S.tab !== 'done') S.tab = 'today';
+  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && S.tab !== 'done') S.tab = 'today';
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const icons = {
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
@@ -1319,8 +1319,8 @@ function myTaskRow(task, st) {
   return `<div class="row mytask ${st.done ? 'is-done' : ''}">
     <button class="tick ${doneMe ? 'on' : ''}" data-act="${doneMe ? 'undo' : 'done'}" data-id="${task.id}" aria-label="${esc(doneMe ? t('undo') : t('markDone'))}">${doneMe ? '✓' : ''}</button>
     <span class="cicon big" aria-hidden="true">${taskIcon(task)}</span>
-    <div class="body"><div class="ttl one">${esc(taskTitle(task))}</div>
-      <div class="meta one">${meta.map(esc).join(' · ')}</div></div>
+    ${task.notes ? `<button type="button" class="body task-open" data-act="openTask" data-id="${task.id}">` : '<div class="body">'}<div class="ttl one">${esc(taskTitle(task))}</div>
+      <div class="meta one">${task.notes ? `<b>${esc(t('tkOpen'))} ›</b> · ` : ''}${meta.map(esc).join(' · ')}</div>${task.notes ? '</button>' : '</div>'}
     ${st.kind === 'open' && st.took && !st.done ? `<button class="icon" data-act="untake" data-id="${task.id}" aria-label="${esc(t('pk.unpick'))}">✕</button>` : ''}
   </div>`;
 }
@@ -1435,12 +1435,31 @@ function manageRow(task) {
   const who = st.kind === 'open' ? t('pk.anyone')
     : st.kind === 'assigned' ? task.assignees.map(memberName).join(', ')
     : task.roles.map((r) => t('roles.' + r)).join(', ');
-  const meta = [recLabel(task), who];
+  const meta = [task.recurrence === 'once' && task.due_date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : recLabel(task), who];
+  if (st.done && task.recurrence === 'once') meta.unshift('✓');
   if (task.points) meta.push(`⭐ ${task.points}`);
-  return `<button type="button" class="row mrow" data-act="editTask" data-id="${task.id}">
+  return `<button type="button" class="row mrow" data-act="${task.notes ? 'openTask' : 'editTask'}" data-id="${task.id}">
     <span class="cicon big" aria-hidden="true">${taskIcon(task)}</span>
     <span class="body"><span class="ttl one">${esc(task.title)}</span><span class="meta one">${esc(meta.join(' · '))}</span></span>
     <span class="icon" aria-hidden="true">✎</span></button>`;
+}
+
+// Read a task: its text, and the answers after a line "FACIT" (parents always,
+// a child once the task is ticked off)
+function taskDialog(task) {
+  const st = taskState(task);
+  const [text, ...rest] = (task.notes || '').split(/^FACIT[ \t]*$/m);
+  const facit = rest.join('\n').trim();
+  const html = (x) => esc(x.trim()).replace(/\n/g, '<br>');
+  openDialog(`<div class="form school-read">
+    <h2>${esc(taskTitle(task))}</h2>
+    ${task.due_date ? `<p class="meta">${esc(cap(weekdayName(task.due_date)))} ${esc(fmtDate(task.due_date, getLang()))}</p>` : ''}
+    <div class="msg-body">${html(text)}</div>
+    ${facit ? (isParent() || st.done
+      ? `<details class="facit"><summary>${esc(t('tkFacit'))}</summary><div class="msg-body">${html(facit)}</div></details>`
+      : `<p class="hint">${esc(t('tkFacitLater'))}</p>`) : ''}
+    <div class="btns">${isParent() || task.created_by === uid() ? `<button type="button" data-act="editTask" data-id="${task.id}">✎ ${esc(t('edit'))}</button>` : ''}
+      <span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
 }
 
 function viewPlan() {
@@ -1519,7 +1538,7 @@ function taskForm(task, planId, preset = null) {
       <h2>${editing ? t('edit') : t('newTask')}</h2>
       ${ev ? `<p class="for-event">${eventIcon(ev.type)} ${esc(ev.title)}</p>` : ''}
       <label>${t('title')}<input name="title" value="${esc(tk.title)}" required></label>
-      <label>${t('note')}<input name="notes" value="${esc(tk.notes || '')}"></label>
+      <label>${t('note')}<textarea name="notes" rows="${tk.notes?.includes('\n') ? 8 : 2}">${esc(tk.notes || '')}</textarea></label>
       <label>${t('taskType')}<select name="kind">${kinds.map((k) =>
         `<option value="${k}" ${k === kind ? 'selected' : ''}>${esc(t('tt.' + k))}</option>`).join('')}</select></label>
       <fieldset data-show="assigned"><legend>${t('assignTo')}</legend>${memberCheckboxes('assignees', assignable, tk.assignees)}</fieldset>
@@ -1593,6 +1612,7 @@ function taskForm(task, planId, preset = null) {
       remind_time: f.get('remind_time') || null,
       remind_days_before: Math.min(60, Math.max(0, Number(f.get('remind_days_before')) || 0)),
     };
+    if (row.due_date && row.due_date < row.start_date) row.start_date = row.due_date;
     if (isEvent) Object.assign(row, {
       event_id: tk.event_id, days_before: Math.min(365, Math.max(0, Number(f.get('days_before')) || 0)),
     });
@@ -2983,7 +3003,7 @@ function schoolDay(d) {
   const body = `${items.length ? schoolByChild(items) : `<p class="empty">${esc(t('sc.noItems'))}</p>`}
     <div class="acts">${wnotes.map((n) => `<button class="small" data-act="scNote" data-id="${n.id}">📝 ${esc(t('sc.ugenote'))} ${esc(n.grp || '')} · ${esc(n.child || '')}</button>`).join('')}
       <button class="small" data-act="scWeek" data-id="${week}">${esc(t('sc.wholeWeek'))}</button>
-      ${S.plans?.length ? `<button class="small" data-act="tab" data-id="yearplan">📅 ${esc(t('tabs.yearplan'))}</button>` : ''}</div>`;
+      ${S.yearPlans?.length ? `<button class="small" data-act="tab" data-id="yearplan">📅 ${esc(t('tabs.yearplan'))}</button>` : ''}</div>`;
   return fold('mu', `📚 ${esc(t('sc.atSchool', { day: label }))}`, body, items.length || '');
 }
 
@@ -3047,10 +3067,10 @@ function schoolMsgDialog(m) {
 // Each child's year plans per subject, split by Claude into items with dates
 // (school_plan_items). One child at a time; this week, a month or the whole year.
 
-const ypKids = () => [...new Set((S.plans || []).map((p) => p.child))].sort((a, b) => a.localeCompare(b));
+const ypKids = () => [...new Set((S.yearPlans || []).map((p) => p.child))].sort((a, b) => a.localeCompare(b));
 const ypOverlaps = (x, from, to) => x.date_from && x.date_from <= to && (x.date_to || x.date_from) >= from;
 const monthEnd = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
-const planOf = (x) => (S.plans || []).find((p) => p.id === x.plan_id);
+const planOf = (x) => (S.yearPlans || []).find((p) => p.id === x.plan_id);
 
 function ypRange() {
   const view = S.ypView || 'week';
@@ -3409,6 +3429,7 @@ const ACTIONS = {
         ? myRoles().filter((r) => ['husband', 'wife'].includes(r)) : ['all'],
     });
   },
+  openTask: (id) => { const x = byId(S.tasks, id); if (x) taskDialog(x); },
   editPlan: (id) => planForm(byId(S.plans, id)),
   delPlan: async (id) => { if (!confirm(t('confirmDelete'))) return;
     await run(sb.from('plans').delete().eq('id', id)); closeDialog(); await refresh(); },

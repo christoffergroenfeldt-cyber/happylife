@@ -28,3 +28,10 @@ test('task on a weekly series: next lesson, shown only the day before the deadli
   assert.equal(periodKey(bag, '2026-11-15'), '2026-11-17');
   assert.equal(periodKey(bag, '2026-11-16'), '2026-11-17');
 });
+
+test('a one-off task stays hidden until its start date', () => {
+  const x = { recurrence: 'once', start_date: '2027-01-04' };
+  assert.equal(periodKey(x, '2027-01-03'), null);
+  assert.equal(periodKey(x, '2027-01-04'), 'once');
+  assert.equal(periodKey(x, '2027-02-01'), 'once');
+});
