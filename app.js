@@ -13,7 +13,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '56'; // keep in step with CACHE in sw.js
+const APP_VERSION = '57'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3810,7 +3810,14 @@ document.addEventListener('visibilitychange', () => {
 // ------------------------------------------------------------ start
 
 // ?prices=<id|all> from a price notification opens the price page (and the product)
+// ?task=<id> opens a task's text (kept in the address until signed in)
 function openFromUrl(search) {
+  const task = S.me && byId(S.tasks, new URLSearchParams(search).get('task'));
+  if (task) {
+    history.replaceState(null, '', location.pathname);
+    setTimeout(() => taskDialog(task), 0);
+    return;
+  }
   const id = new URLSearchParams(search).get('prices');
   if (!id || !S.me || !S.pricesReady) return;
   S.tab = 'prices';
@@ -3841,7 +3848,7 @@ function openFromUrl(search) {
     S.pushOn = false;
     S.loginCode = null;
     S.authStep = 'email';
-    if (session) { try { await loadAll(); landing(); } catch { /* shown */ } }
+    if (session) { try { await loadAll(); landing(); openFromUrl(location.search); } catch { /* shown */ } }
     render();
     ensurePush();
   });
