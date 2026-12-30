@@ -13,7 +13,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '54'; // keep in step with CACHE in sw.js
+const APP_VERSION = '55'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -173,18 +173,22 @@ async function loadAll() {
     ]);
     Object.assign(S, { packs, packDone });
     // School direct (a missing table just means an older database)
-    const [sl, sm, sr, si, hw] = await Promise.all([
+    const [sl, sm, sr, si, hw, yp, ypi] = await Promise.all([
       sb.from('school_links').select(SCHOOL_COLS).maybeSingle(),
       sb.from('school_messages').select('*').gte('sent_at', isoMinus(60)).order('sent_at', { ascending: false }).limit(100),
       sb.from('school_reads').select('message_id'),
       sb.from('school_items').select('*').order('due_date').order('child'),
       sb.from('school_homework').select('*').order('due_date').order('child'),
+      sb.from('school_plans').select('id, src, child, subject, title, period, teacher, file_name, notes, fetched_at').order('subject'),
+      sb.from('school_plan_items').select('*').order('date_from').order('sort'),
     ]);
     S.school = sl.error ? undefined : sl.data;
     S.schoolMsgs = sm.data || [];
     S.schoolRead = new Set((sr.data || []).map((r) => r.message_id));
     S.schoolItems = si.data || [];
     S.homework = hw.data || [];
+    S.plans = yp.data || [];
+    S.planItems = ypi.data || [];
   }
 }
 
@@ -340,7 +344,7 @@ function render() {
   if (!S.session) return renderAuth();
   if (!S.me) return renderSetup();
   const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), 'moments', 'calendar', 'family'];
-  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && S.tab !== 'done') S.tab = 'today';
+  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.plans?.length) && S.tab !== 'done') S.tab = 'today';
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const icons = {
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
@@ -351,7 +355,7 @@ function render() {
     calendar: svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     family: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>'),
   };
-  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, done: viewDone };
+  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, done: viewDone };
   app.innerHTML = `
     <header class="top hero hero-${S.tab === 'today' ? 'home' : S.tab}">
       <div class="hero-text">
@@ -2978,7 +2982,8 @@ function schoolDay(d) {
   const label = day === today() ? t('td.today') : day === addDays(today(), 1) ? t('td.tomorrow') : weekdayName(day);
   const body = `${items.length ? schoolByChild(items) : `<p class="empty">${esc(t('sc.noItems'))}</p>`}
     <div class="acts">${wnotes.map((n) => `<button class="small" data-act="scNote" data-id="${n.id}">📝 ${esc(t('sc.ugenote'))} ${esc(n.grp || '')} · ${esc(n.child || '')}</button>`).join('')}
-      <button class="small" data-act="scWeek" data-id="${week}">${esc(t('sc.wholeWeek'))}</button></div>`;
+      <button class="small" data-act="scWeek" data-id="${week}">${esc(t('sc.wholeWeek'))}</button>
+      ${S.plans?.length ? `<button class="small" data-act="tab" data-id="yearplan">📅 ${esc(t('tabs.yearplan'))}</button>` : ''}</div>`;
   return fold('mu', `📚 ${esc(t('sc.atSchool', { day: label }))}`, body, items.length || '');
 }
 
@@ -3035,6 +3040,86 @@ function schoolMsgDialog(m) {
     <div class="msg-body">${esc(m.body || '').replace(/\n/g, '<br>')}</div>
     <div class="btns"><button type="button" class="link" data-act="scUnread" data-id="${m.id}">${esc(t('sc.markUnread'))}</button>
       <span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
+}
+
+
+// ------------------------------------------------------------ årsplaner (year plans)
+// Each child's year plans per subject, split by Claude into items with dates
+// (school_plan_items). One child at a time; this week, a month or the whole year.
+
+const ypKids = () => [...new Set((S.plans || []).map((p) => p.child))].sort((a, b) => a.localeCompare(b));
+const ypOverlaps = (x, from, to) => x.date_from && x.date_from <= to && (x.date_to || x.date_from) >= from;
+const monthEnd = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const planOf = (x) => (S.plans || []).find((p) => p.id === x.plan_id);
+
+function ypRange() {
+  const view = S.ypView || 'week';
+  if (view === 'week') {
+    const ws = S.ypWeek || skemaThisWeek();
+    return { view, from: ws, to: addDays(ws, 6), label: `${t('sk.week', { n: isoWeek(ws) })} · ${fmtDay(ws, { day: 'numeric', month: 'short' })} – ${fmtDay(addDays(ws, 4), { day: 'numeric', month: 'short' })}` };
+  }
+  if (view === 'month') {
+    const ym = S.ypMonth || today().slice(0, 7);
+    return { view, from: `${ym}-01`, to: monthEnd(ym), label: cap(new Date(`${ym}-15T12:00:00`).toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' })) };
+  }
+  return { view, from: '0000-01-01', to: '9999-12-31', label: '' };
+}
+
+function ypItemRow(x, showSubject) {
+  const now = ypOverlaps(x, today(), today());
+  const det = (x.details || '').trim();
+  return `<button type="button" class="row yp-item ${now ? 'now' : ''}" data-act="ypItem" data-id="${x.id}">
+    <span class="body"><span class="ttl">${showSubject && x.subject ? `<b>${esc(x.subject)}:</b> ` : ''}${esc(x.title)}</span>
+      <span class="meta">${esc(x.label || '')}${now ? ` · <b>${esc(t('yp.now'))}</b>` : ''}</span>
+      ${det ? `<span class="preview">${esc(det.slice(0, 160))}${det.length > 160 ? '…' : ''}</span>` : ''}</span>
+    <span class="go">›</span></button>`;
+}
+
+function viewYearplan() {
+  const kids = ypKids();
+  if (!S.ypChild || !kids.includes(S.ypChild)) S.ypChild = kids[0];
+  const items = (S.planItems || []).filter((x) => x.child === S.ypChild);
+  const subjects = [...new Set(items.map((x) => x.subject || '–'))].sort((a, b) => a.localeCompare(b));
+  if (S.ypSubject && !subjects.includes(S.ypSubject)) S.ypSubject = null;
+  const mine = items.filter((x) => !S.ypSubject || (x.subject || '–') === S.ypSubject);
+  const r = ypRange();
+  const nav = r.view === 'year' ? '' : `<div class="sk-nav"><button class="icon" data-act="ypMove" data-id="-1" aria-label="‹">‹</button>
+      <b>${esc(r.label)}</b><button class="icon" data-act="ypMove" data-id="1" aria-label="›">›</button>
+      ${(r.view === 'week' ? S.ypWeek && S.ypWeek !== skemaThisWeek() : S.ypMonth && S.ypMonth !== today().slice(0, 7)) ? `<button class="small" data-act="ypMove" data-id="0">${esc(t('td.today'))}</button>` : ''}</div>`;
+  let body;
+  if (r.view === 'year') {
+    const bySubj = (S.ypSubject ? [S.ypSubject] : subjects);
+    body = bySubj.map((sub) => {
+      const list = mine.filter((x) => (x.subject || '–') === sub);
+      const p = planOf(list[0] || {});
+      return `<h3 class="subhead">${esc(sub)}${p?.teacher ? ` <small>· ${esc(p.teacher)}</small>` : ''}</h3>
+        ${p?.notes ? `<p class="hint">${esc(p.notes)}</p>` : ''}
+        <div class="list tight">${list.map((x) => ypItemRow(x, false)).join('')}</div>`;
+    }).join('');
+  } else {
+    const hit = mine.filter((x) => ypOverlaps(x, r.from, r.to));
+    const subs = [...new Set(hit.map((x) => x.subject || '–'))].sort((a, b) => a.localeCompare(b));
+    body = subs.length ? subs.map((sub) => `<h3 class="subhead">${esc(sub)}</h3>
+        <div class="list tight">${hit.filter((x) => (x.subject || '–') === sub).map((x) => ypItemRow(x, false)).join('')}</div>`).join('')
+      : `<p class="empty">${esc(t('yp.nothing'))}</p>`;
+  }
+  return `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>
+    ${kids.length > 1 ? `<div class="kind-chips">${kids.map((k) => `<button class="hchip ${k === S.ypChild ? 'on' : ''}" data-act="ypChild" data-id="${esc(k)}">${esc(personLabel(k))}</button>`).join('')}</div>` : ''}
+    <div class="seg">${['week', 'month', 'year'].map((v) => `<button data-act="ypView" data-id="${v}" class="${r.view === v ? 'on' : ''}">${esc(t('yp.' + v))}</button>`).join('')}</div>
+    <div class="kind-chips yp-subj"><button class="hchip ${S.ypSubject ? '' : 'on'}" data-act="ypSubject" data-id="">${esc(t('calFilterAll'))}</button>${subjects.map((sub) => `<button class="hchip ${sub === S.ypSubject ? 'on' : ''}" data-act="ypSubject" data-id="${esc(sub)}">${esc(sub)}</button>`).join('')}</div>
+    ${nav}${body}
+    <p class="hint">${esc(t('yp.hint'))}</p>`;
+}
+
+function ypItemDialog(x) {
+  const p = planOf(x) || {};
+  openDialog(`<div class="form school-read">
+    <h2>${esc(x.title)}</h2>
+    <p class="meta">${esc(x.child)} · ${esc(x.subject || '')}${x.label ? ` · ${esc(x.label)}` : ''}${x.date_from ? ` · ${esc(fmtDate(x.date_from, getLang()))}${x.date_to && x.date_to !== x.date_from ? ` – ${esc(fmtDate(x.date_to, getLang()))}` : ''}` : ''}</p>
+    ${x.details ? `<div class="msg-body">${esc(x.details).replace(/ · /g, '<br>')}</div>` : ''}
+    ${p.notes ? `<p class="hint">${esc(p.notes)}</p>` : ''}
+    <p class="meta">${esc(p.title || '')}${p.teacher ? ` · ${esc(p.teacher)}` : ''}${p.src ? ` · ${esc(p.src === 'skoleintra' ? 'ForældreIntra' : 'MinUddannelse')}` : ''}</p>
+    <div class="btns"><span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
 }
 
 // ------------------------------------------------------------ price watch
@@ -3553,6 +3638,17 @@ const ACTIONS = {
   },
   scOnlyUnread: (id) => { S.schoolUnreadOnly = !!id; render(); },
   scWeek: (week) => schoolWeekDialog(week),
+  ypChild: (k) => { S.ypChild = k; S.ypSubject = null; render(); },
+  ypSubject: (k) => { S.ypSubject = k || null; render(); },
+  ypView: (v) => { S.ypView = v; render(); window.scrollTo(0, 0); },
+  ypMove: (n) => {
+    n = Number(n);
+    if ((S.ypView || 'week') === 'week') S.ypWeek = n ? addDays(S.ypWeek || skemaThisWeek(), 7 * n) : null;
+    else { const [y, m] = (S.ypMonth || today().slice(0, 7)).split('-').map(Number);
+      S.ypMonth = n ? new Date(Date.UTC(y, m - 1 + n, 15)).toISOString().slice(0, 7) : null; }
+    render();
+  },
+  ypItem: (id) => { const x = byId(S.planItems, id); if (x) ypItemDialog(x); },
   scItem: (id) => { const x = byId(S.schoolItems, id); if (x) schoolItemDialog(x); },
   hwToggle: async (id) => {
     const h = byId(S.homework, id);

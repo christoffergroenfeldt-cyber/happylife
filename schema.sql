@@ -2491,3 +2491,98 @@ begin
   return format('%s i ugeplanen, %s på lektielisten', n_items, n_hw);
 end $$;
 revoke execute on function skoleintra_save(uuid, text[], jsonb, jsonb) from public, anon, authenticated;
+
+-- Årsplaner (year plans) per child and subject, from ForældreIntra (read in the parent's Chrome)
+-- and MinUddannelse. school_plans holds each plan's raw text; Claude splits it into
+-- school_plan_items (month / weeks / dates, topic, details) so the app can show what is
+-- planned per week, month and subject.
+create table if not exists school_plans (
+  id         uuid primary key default gen_random_uuid(),
+  family_id  uuid not null references families on delete cascade,
+  user_id    uuid not null references auth.users on delete cascade,
+  src        text not null check (src in ('skoleintra','minuddannelse')),
+  ext_id     text not null,
+  child      text not null,
+  subject    text,
+  title      text not null,
+  period     text,                 -- e.g. 2026/27
+  teacher    text,
+  file_name  text,
+  raw_text   text,
+  raw_hash   text,
+  parsed_hash text,                -- raw_hash when the items were last made from it
+  notes      text,                 -- materials, ways of working etc. (from Claude)
+  fetched_at timestamptz not null default now(),
+  unique (user_id, src, ext_id)
+);
+alter table school_plans enable row level security;
+drop policy if exists sp_select on school_plans;
+create policy sp_select on school_plans for select using (family_id = my_family() and i_am_parent());
+revoke all on school_plans from anon, authenticated;
+grant select (id, family_id, src, ext_id, child, subject, title, period, teacher, file_name, notes, fetched_at)
+  on school_plans to authenticated;
+
+create table if not exists school_plan_items (
+  id         uuid primary key default gen_random_uuid(),
+  plan_id    uuid not null references school_plans on delete cascade,
+  family_id  uuid not null references families on delete cascade,
+  child      text not null,
+  subject    text,
+  sort       int not null default 0,
+  date_from  date,                 -- first and last day the item covers (from weeks or months)
+  date_to    date,
+  label      text,                 -- as the plan says it: "Uge 34-37", "Oktober", "Periode 2"
+  title      text not null,
+  details    text
+);
+create index if not exists school_plan_items_family on school_plan_items(family_id, date_from);
+alter table school_plan_items enable row level security;
+drop policy if exists spi_select on school_plan_items;
+create policy spi_select on school_plan_items for select using (family_id = my_family() and i_am_parent());
+revoke all on school_plan_items from anon, authenticated;
+grant select on school_plan_items to authenticated;
+
+-- The browser (on the school's page) sends a plan's raw text with the parent's sync code
+create or replace function school_plan_raw_put(p_token text, p_src text, p_ext_id text, p_child text, p_subject text,
+                                               p_title text, p_period text, p_teacher text, p_file text, p_raw text)
+returns text language plpgsql security definer set search_path = public as $$
+declare me members; h text := md5(coalesce(p_raw, ''));
+begin
+  select m.* into me from sync_tokens st join members m on m.user_id = st.user_id where st.token = trim(coalesce(p_token, ''));
+  if me.user_id is null then raise exception 'Ukendt synkroniseringskode'; end if;
+  if not (me.roles && array['mother','father']) then raise exception 'Kun mor og far'; end if;
+  if p_src not in ('skoleintra','minuddannelse') or coalesce(p_ext_id, '') = '' or coalesce(p_child, '') = ''
+     or coalesce(p_title, '') = '' then raise exception 'Ugyldig plan'; end if;
+  insert into school_plans(family_id, user_id, src, ext_id, child, subject, title, period, teacher, file_name, raw_text, raw_hash)
+  values (me.family_id, me.user_id, p_src, left(p_ext_id, 100), left(p_child, 60), left(p_subject, 100), left(p_title, 300),
+          left(p_period, 60), left(p_teacher, 100), left(p_file, 300), left(p_raw, 200000), h)
+  on conflict (user_id, src, ext_id) do update set child = excluded.child, subject = coalesce(excluded.subject, school_plans.subject),
+         title = excluded.title, period = excluded.period, teacher = excluded.teacher, file_name = excluded.file_name,
+         raw_text = excluded.raw_text, raw_hash = excluded.raw_hash, fetched_at = now();
+  return case when exists (select 1 from school_plans where user_id = me.user_id and src = p_src and ext_id = left(p_ext_id, 100)
+                           and parsed_hash = h) then 'uændret' else 'ny/ændret' end;
+end $$;
+revoke execute on function school_plan_raw_put(text, text, text, text, text, text, text, text, text, text) from public;
+grant execute on function school_plan_raw_put(text, text, text, text, text, text, text, text, text, text) to anon, authenticated;
+
+-- Claude's split of a plan (database owner only): replaces the plan's items
+create or replace function school_plan_items_set(p_plan uuid, p_subject text, p_notes text, p_items jsonb)
+returns int language plpgsql security definer set search_path = public as $$
+declare pl school_plans; n int;
+begin
+  select * into pl from school_plans where id = p_plan;
+  if pl.id is null then raise exception 'no plan'; end if;
+  delete from school_plan_items where plan_id = p_plan;
+  insert into school_plan_items(plan_id, family_id, child, subject, sort, date_from, date_to, label, title, details)
+  select p_plan, pl.family_id, pl.child, coalesce(p_subject, pl.subject), (row_number() over ())::int,
+         case when x->>'date_from' ~ '^\d{4}-\d{2}-\d{2}$' then (x->>'date_from')::date end,
+         case when x->>'date_to' ~ '^\d{4}-\d{2}-\d{2}$' then (x->>'date_to')::date end,
+         left(x->>'label', 100), left(btrim(x->>'title'), 300), left(x->>'details', 4000)
+    from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) x
+   where char_length(btrim(coalesce(x->>'title', ''))) > 0;
+  get diagnostics n = row_count;
+  update school_plans set subject = coalesce(p_subject, subject), notes = left(p_notes, 4000), parsed_hash = raw_hash
+   where id = p_plan;
+  return n;
+end $$;
+revoke execute on function school_plan_items_set(uuid, text, text, jsonb) from public, anon, authenticated;

@@ -693,3 +693,10 @@ button.row.school-item { width: 100%; text-align: left; background: none; border
 .tally { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .acts .done-link { color: var(--muted); }
 .row.is-done .cicon { opacity: .7; }
+
+/* Årsplaner */
+button.row.yp-item { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; align-items: center; }
+.yp-item .body { display: flex; flex-direction: column; min-width: 0; }
+.yp-item .preview { font-size: .85em; opacity: .7; margin-top: 2px; }
+.yp-item.now { box-shadow: inset 3px 0 0 var(--accent, #4b7d33); }
+.yp-subj { margin-top: 6px; }

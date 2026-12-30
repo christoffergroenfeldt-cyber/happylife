@@ -117,8 +117,8 @@ test('ugenoter and opgaver: replaced per week, parents only', async () => {
 });
 
 test('lektieliste: Claude\'s list replaces the old one, check marks survive', async () => {
-  const a = { child: 'Victor', due_date: '2026-11-18', kind: 'lektie', text: 'Læs kapitel 15 og 16', subject: 'Dansk' };
-  const b = { child: 'Elizabeth', due_date: '2026-11-18', kind: 'husk', text: 'Idrætstøj og håndklæde' };
+  const a = { child: 'Victor', due_date: '2099-11-18', kind: 'lektie', text: 'Læs kapitel 15 og 16', subject: 'Dansk' };
+  const b = { child: 'Elizabeth', due_date: '2099-11-18', kind: 'husk', text: 'Idrætstøj og håndklæde' };
   await job('select school_homework_put($1, $2, $3, $4)', [KEY, DAD, 'h1', JSON.stringify([a, b, { kind: 'x', text: 'nope' }])]);
   assert.equal((await job('select school_homework_hash($1, $2) h', [KEY, DAD]))[0].h, 'h1');
   const rows = await as(MOM, 'select * from school_homework order by kind');
@@ -137,8 +137,8 @@ test('ForældreIntra (Chrome task) and the Aula sync keep to their own rows', as
   await job('select school_items_put($1, $2, $3, $4)', [KEY, DAD, [wk], JSON.stringify([{ kind: 'opgave', ext_id: 'aula1', week: wk, child: 'Victor', title: 'Aula' }])]);
   await assert.rejects(job(`select skoleintra_save($1, '{2026-W47}', '[]', '[]')`, [DAD]), /permission denied/);
   const r = await q(`select skoleintra_save($1, '{2026-W47}', $2, $3) r`, [DAD,
-    JSON.stringify([{ kind: 'opgave', ext_id: 'si-1', week: wk, child: 'Carl', subject: 'Historie', title: 'Lektie: Læs s. 50-55', due_date: '2026-11-17' }]),
-    JSON.stringify([{ child: 'Carl', due_date: '2026-11-17', kind: 'lektie', text: 'Læs s. 50-55 i Historie 7' }])]);
+    JSON.stringify([{ kind: 'opgave', ext_id: 'si-1', week: wk, child: 'Carl', subject: 'Historie', title: 'Lektie: Læs s. 50-55', due_date: '2099-11-17' }]),
+    JSON.stringify([{ child: 'Carl', due_date: '2099-11-17', kind: 'lektie', text: 'Læs s. 50-55 i Historie 7' }])]);
   assert.match(r[0].r, /1 i ugeplanen, 1 på lektielisten/);
   // the Aula sync runs again: Carl's rows stay
   await job('select school_items_put($1, $2, $3, $4)', [KEY, DAD, [wk], '[]']);
@@ -147,6 +147,21 @@ test('ForældreIntra (Chrome task) and the Aula sync keep to their own rows', as
   assert.ok((await as(MOM, `select 1 from school_homework where child = 'Carl'`)).length);
   await q(`select skoleintra_save($1, '{2026-W47}', '[]', '[]')`, [DAD]);
   assert.equal((await as(MOM, `select 1 from school_homework where child = 'Carl'`)).length, 0);
+});
+
+test('årsplaner: raw text in by sync code, items by Claude, parents read', async () => {
+  const tok = (await one(DAD, 'select token from my_sync_token()')).token;
+  assert.equal((await job(`select school_plan_raw_put($1, 'skoleintra', '1200', 'Carl', 'Biologi', 'Årsplan for biologi', '2026/27', 'JMI', null, 'Periode 1 August Intro') r`, [tok]))[0].r, 'ny/ændret');
+  await assert.rejects(job(`select school_plan_raw_put('nope', 'skoleintra', '1', 'Carl', null, 'x', null, null, null, 'y')`), /Ukendt/);
+  await assert.rejects(as(DAD, 'select raw_text from school_plans'), /permission denied/);
+  const [pl] = await as(MOM, 'select id, title from school_plans');
+  await assert.rejects(job(`select school_plan_items_set($1, null, null, '[]')`, [pl.id]), /permission denied/);
+  assert.equal((await q(`select school_plan_items_set($1, 'Biologi', 'Bog: Biologi 7', $2) n`, [pl.id, JSON.stringify([
+    { label: 'August', date_from: '2026-08-10', date_to: '2026-08-31', title: 'Intro til mikrobiologi', details: 'Biologi s. 6-17' },
+    { label: 'x', title: '' }])]))[0].n, 1);
+  assert.equal((await job(`select school_plan_raw_put($1, 'skoleintra', '1200', 'Carl', 'Biologi', 'Årsplan for biologi', '2026/27', 'JMI', null, 'Periode 1 August Intro') r`, [tok]))[0].r, 'uændret');
+  assert.equal((await as(MOM, 'select * from school_plan_items')).length, 1);
+  assert.equal((await as(KID, 'select * from school_plan_items')).length, 0);
 });
 
 test('the job brings calendars in through sync_calendar with the parent sync token', async () => {

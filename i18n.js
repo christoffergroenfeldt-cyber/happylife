@@ -71,7 +71,7 @@ const STRINGS = {
       eventPack: 'Med i tasken til denne aftale', addToPack: 'Tilføj til pakkelisten',
       calWhoNone: 'Hvem?', names: 'Navne', namesHelp: 'Navnene du bruger i 👤 på kalendere, aftaler og pakkelisten. Tryk for at rette eller slette et navn – det ændres alle steder. Tallet er hvor mange steder det bruges.', rename: 'Navn', renameHelp: 'Det nye navn bruges alle steder, hvor det gamle stod.', delPersonConfirm: 'Slet navnet {name}? Det fjernes fra alle kalendere, aftaler og pakkelisten.', calWhoHelp: 'Aftaler fra denne kalender vises under personen på I dag-siden. Du kan altid ændre det på den enkelte aftale.',
     },
-    tabs: { today: 'I dag', home: 'Hjem', tasks: 'Opgaver', plan: 'Planlæg', moments: 'Øjeblikke', calendar: 'Kalender', family: 'Opsætning', prices: 'Prisjagt', school: 'Fra skolen', done: 'Udført' },
+    tabs: { today: 'I dag', home: 'Hjem', tasks: 'Opgaver', plan: 'Planlæg', moments: 'Øjeblikke', calendar: 'Kalender', family: 'Opsætning', prices: 'Prisjagt', school: 'Fra skolen', yearplan: 'Årsplaner', done: 'Udført' },
     pr: {
       notes: 'Kommentar til prisjægeren (valgfrit)', notesPh: 'Fx kun laveste pris · kun produkter med gode anmeldelser fra andre · ikke Amazon',
       checkNow: 'Tjek nu', checkAll: 'Tjek alle nu', pending: 'Tjekkes nu – resultatet kommer om få minutter',
@@ -275,6 +275,7 @@ const STRINGS = {
     pushNotSupported: 'Notifikationer virker ikke i denne browser.',
     error: 'Noget gik galt', needRole: 'Vælg mindst én rolle.', needTitle: 'Skriv en titel.',
     by: 'af',
+    yp: { week: 'Uge', month: 'Måned', year: 'Hele året', now: 'nu', nothing: 'Intet planlagt i den periode (ferie?).', hint: 'Fra lærernes årsplaner. Hvor planen kun angiver måneder eller rækkefølge, er ugerne anslået (ca.). Tryk på et emne for detaljer.' },
     hw: { title: 'Lektieliste', noDay: 'Uden dato', hint: 'Fundet af Claude i ugeplanerne fra MinUddannelse – tryk for at krydse af. Tjek detaljen i "Skolen", hvis noget ser forkert ud.' },
     sc: {
       title: 'Skole direkte (Aula og ForældreIntra)',
@@ -363,7 +364,7 @@ const STRINGS = {
       eventPack: 'In the bag for this event', addToPack: 'Add to the packing list',
       calWhoNone: 'Who?', names: 'Names', namesHelp: 'The names you use in 👤 on calendars, events and the packing list. Tap to correct or delete a name – it changes everywhere. The number is how many places use it.', rename: 'Name', renameHelp: 'The new name replaces the old one everywhere.', delPersonConfirm: 'Delete the name {name}? It is removed from all calendars, events and the packing list.', calWhoHelp: 'Events from this calendar show under this person on the Today page. You can always change it on a single event.',
     },
-    tabs: { today: 'Today', home: 'Home', tasks: 'Tasks', plan: 'Plan', moments: 'Moments', calendar: 'Calendar', family: 'Setup', prices: 'Price watch', school: 'From school', done: 'Done' },
+    tabs: { today: 'Today', home: 'Home', tasks: 'Tasks', plan: 'Plan', moments: 'Moments', calendar: 'Calendar', family: 'Setup', prices: 'Price watch', school: 'From school', yearplan: 'Year plans', done: 'Done' },
     pr: {
       notes: 'Comment for the price checker (optional)', notesPh: 'E.g. only the lowest price · only products with good reviews from others · not Amazon',
       checkNow: 'Check now', checkAll: 'Check all now', pending: 'Being checked – results in a few minutes',
@@ -567,6 +568,7 @@ const STRINGS = {
     pushNotSupported: 'Notifications don’t work in this browser.',
     error: 'Something went wrong', needRole: 'Pick at least one role.', needTitle: 'Enter a title.',
     by: 'by',
+    yp: { week: 'Week', month: 'Month', year: 'Whole year', now: 'now', nothing: 'Nothing planned in that period (holiday?).', hint: 'From the teachers\' year plans. Where a plan only gives months or an order, the weeks are estimated (ca.). Tap a topic for details.' },
     hw: { title: 'Homework list', noDay: 'No date', hint: 'Picked out by Claude from the MinUddannelse weekly plans – tap to tick off. Check the details under "School" if something looks wrong.' },
     sc: {
       title: 'School direct (Aula and ForældreIntra)',
@@ -655,7 +657,7 @@ const STRINGS = {
       eventPack: 'Dans le sac pour cet événement', addToPack: 'Ajouter à la liste',
       calWhoNone: 'Qui ?', names: 'Prénoms', namesHelp: 'Les prénoms utilisés dans 👤 sur les calendriers, événements et la liste du sac. Touchez pour corriger ou supprimer – partout à la fois. Le chiffre indique le nombre d’usages.', rename: 'Prénom', renameHelp: 'Le nouveau prénom remplace l’ancien partout.', delPersonConfirm: 'Supprimer {name} ? Il sera retiré des calendriers, événements et de la liste du sac.', calWhoHelp: 'Les événements de ce calendrier s’affichent pour cette personne sur la page Aujourd’hui. Modifiable sur chaque événement.',
     },
-    tabs: { today: 'Aujourd’hui', home: 'Accueil', tasks: 'Tâches', plan: 'Planifier', moments: 'Moments', calendar: 'Calendrier', family: 'Réglages', prices: 'Veille prix', school: 'De l’école', done: 'Fait' },
+    tabs: { today: 'Aujourd’hui', home: 'Accueil', tasks: 'Tâches', plan: 'Planifier', moments: 'Moments', calendar: 'Calendrier', family: 'Réglages', prices: 'Veille prix', school: 'De l’école', yearplan: 'Plans annuels', done: 'Fait' },
     pr: {
       notes: 'Commentaire pour la veille prix (facultatif)', notesPh: 'Ex. seulement le prix le plus bas · seulement des produits bien notés par d’autres · pas Amazon',
       checkNow: 'Vérifier', checkAll: 'Tout vérifier', pending: 'Vérification en cours – résultat dans quelques minutes',
@@ -859,6 +861,7 @@ const STRINGS = {
     pushNotSupported: 'Les notifications ne fonctionnent pas dans ce navigateur.',
     error: 'Une erreur est survenue', needRole: 'Choisissez au moins un rôle.', needTitle: 'Saisissez un titre.',
     by: 'par',
+    yp: { week: 'Semaine', month: 'Mois', year: 'Toute l’année', now: 'en cours', nothing: 'Rien de prévu sur cette période (vacances ?).', hint: 'D’après les plans annuels des enseignants. Quand un plan ne donne que des mois ou un ordre, les semaines sont estimées (ca.). Touchez un thème pour les détails.' },
     hw: { title: 'Liste des devoirs', noDay: 'Sans date', hint: 'Repéré par Claude dans les plans de la semaine de MinUddannelse – touchez pour cocher. Vérifiez le détail sous « École » si quelque chose semble faux.' },
     sc: {
       title: 'École en direct (Aula et ForældreIntra)',
