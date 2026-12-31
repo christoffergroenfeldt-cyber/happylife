@@ -72,6 +72,9 @@ create table if not exists plans (
   created_by  uuid default auth.uid() references auth.users on delete set null,
   created_at  timestamptz not null default now()
 );
+-- School plans (a child's subjects): their tasks live on the child's Skolearbejde page
+-- instead of I dag / Opgaver
+alter table plans add column if not exists school boolean not null default false;
 
 -- A task is one of:
 --   * assigned to specific people (assignees) – each person ticks off their own

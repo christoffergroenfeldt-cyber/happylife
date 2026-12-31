@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '60'; // keep in step with CACHE in sw.js
+const APP_VERSION = '61'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -351,8 +351,8 @@ function render() {
   setLang(store('hl-lang') || getLang());
   if (!S.session) return renderAuth();
   if (!S.me) return renderSetup();
-  const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), 'moments', 'calendar', 'family'];
-  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && !(S.tab === 'drills' && S.drills?.length) && S.tab !== 'done') S.tab = 'today';
+  const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), ...(!isParent() && studyTasks(uid()).length ? ['study'] : []), 'moments', 'calendar', 'family'];
+  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && !(S.tab === 'drills' && S.drills?.length) && !(S.tab === 'study' && isParent() && studyKids().length) && S.tab !== 'done') S.tab = 'today';
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const icons = {
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
@@ -360,10 +360,11 @@ function render() {
     tasks: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
     plan: svg('<rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 3v3M16 3v3M4 9.5h16M8 13.5h3M8 16.5h6"/>'),
     moments: svg('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
+    study: svg('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'),
     calendar: svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     family: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>'),
   };
-  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, drills: viewDrills, done: viewDone };
+  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, drills: viewDrills, study: viewStudy, done: viewDone };
   app.innerHTML = `
     <header class="top hero hero-${S.tab === 'today' ? 'home' : S.tab}">
       <div class="hero-text">
@@ -794,6 +795,7 @@ function viewToday() {
     ${parent ? homeworkList() : ''}
     ${parent ? schoolLatest() : ''}
     ${tasksBlock}
+    ${isToday ? studyTeaser() : ''}
     <h2>📅 ${esc(t(isToday ? 'td.program' : 'td.programTomorrow'))}</h2>${day}
     ${parent ? schoolDay(d) : ''}
     ${isToday ? fold('who', `👨‍👩‍👧‍👦 ${esc(t('pk.whoWhat'))}`, familyTodaySection()) : ''}
@@ -1338,7 +1340,7 @@ function myTaskRow(task, st) {
 // the ticked ones move to Udført)
 function myTasksToday() {
   return S.tasks.map((task) => ({ task, st: taskState(task) }))
-    .filter(({ task, st }) => st.active && !oldOnce(task, st) && (st.kind === 'open' ? st.took || st.doneByMe : st.forMe));
+    .filter(({ task, st }) => st.active && !oldOnce(task, st) && !isSchoolTask(task) && (st.kind === 'open' ? st.took || st.doneByMe : st.forMe));
 }
 // A one-off task finished on an earlier day is history: it only lives in Udført
 const oldOnce = (task, st) => task.recurrence === 'once' && st.done
@@ -1394,7 +1396,7 @@ function viewDone() {
 
 function viewTasks() {
   const items = S.tasks.map((task) => ({ task, st: taskState(task) }))
-    .filter(({ st }) => st.active && st.kind === 'open' && !st.done);
+    .filter(({ task, st }) => st.active && st.kind === 'open' && !st.done && !isSchoolTask(task));
   const picked = items.filter((x) => x.st.took).length;
   // groups: daily chores, family tasks, then each zone's rooms
   const groups = [];
@@ -1718,6 +1720,7 @@ function planForm(plan) {
       <h2>${plan ? t('edit') : t('newPlan')}</h2>
       <label>${t('planName')}<input name="title" value="${esc(plan?.title || '')}" required></label>
       <label>${t('note')}<input name="notes" value="${esc(plan?.notes || '')}"></label>
+      <label class="check"><input type="checkbox" name="school" ${plan?.school ? 'checked' : ''}><span>${esc(t('st.planFlag'))}</span></label>
       <div class="btns">
         ${plan ? `<button type="button" class="danger" data-act="delPlan" data-id="${plan.id}">${t('delete')}</button>` : ''}
         <span class="grow"></span>
@@ -1728,7 +1731,7 @@ function planForm(plan) {
   document.getElementById('planForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const row = { title: f.get('title').trim(), notes: f.get('notes').trim() || null };
+    const row = { title: f.get('title').trim(), notes: f.get('notes').trim() || null, school: f.get('school') === 'on' };
     if (plan) await run(sb.from('plans').update(row).eq('id', plan.id));
     else {
       const [created] = await run(sb.from('plans').insert(row).select());
@@ -3535,6 +3538,105 @@ function drillsTeaser() {
   return `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}${last ? ` · ${esc(isParent() ? memberName(who) + ' ' : '')}${drPct(last.score, last.total)}%` : ''} →</button>`;
 }
 
+
+// ------------------------------------------------------------ Skolearbejde
+// A child's own page for school plans (plans.school): this week's work day by day, what is
+// overdue, and each subject's progress. These tasks stay out of I dag and Opgaver.
+const schoolPlanIds = () => new Set((S.plans || []).filter((p) => p.school).map((p) => p.id));
+const isSchoolTask = (task) => !!task.plan_id && schoolPlanIds().has(task.plan_id);
+const subjectOf = (task) => { const p = byId(S.plans, task.plan_id); return (p?.title || '').split('·').pop().trim(); };
+const SUBJ_ICON = { Dansk: '📖', Matematik: '➗', Engelsk: '🇬🇧', Fransk: '🇫🇷', Naturfag: '🔬', Historie: '🏛️' };
+const subjIcon = (s) => SUBJ_ICON[s] || '📚';
+const studyKids = () => children().filter((m) => S.tasks.some((tk) => isSchoolTask(tk) && tk.assignees.includes(m.user_id)));
+function studyWho() {
+  if (!isParent()) return uid();
+  const kids = studyKids();
+  if (!S.studyWho || !kids.some((k) => k.user_id === S.studyWho)) S.studyWho = kids[0]?.user_id;
+  return S.studyWho;
+}
+const studyDone = (task, who) => S.done.some((d) => d.task_id === task.id && d.done_by === who);
+const studyTasks = (who) => S.tasks.filter((tk) => isSchoolTask(tk) && tk.assignees.includes(who) && tk.due_date)
+  .sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.remind_time || '').localeCompare(b.remind_time || ''));
+
+function studyRow(task, who) {
+  const done = studyDone(task, who);
+  const me = who === uid();
+  const subj = subjectOf(task);
+  const tick = me
+    ? `<button class="tick ${done ? 'on' : ''}" data-act="${done ? 'undo' : 'done'}" data-id="${task.id}" aria-label="${esc(t(done ? 'undo' : 'markDone'))}">${done ? '✓' : ''}</button>`
+    : `<span class="chip ${done ? 'yes' : ''}">${done ? '✓' : '○'}</span>`;
+  const mins = (task.notes || '').match(/^(\d+) minutter/)?.[1];
+  return `<div class="row mytask ${done ? 'is-done' : ''}">${tick}
+    <span class="cicon big" aria-hidden="true">${subjIcon(subj)}</span>
+    <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><div class="ttl one">${esc(taskTitle(task))}</div>
+      <div class="meta one">${esc([subj, `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}`, mins ? `${mins} min.` : ''].filter(Boolean).join(' · '))}</div></button></div>`;
+}
+
+function viewStudy() {
+  const who = studyWho();
+  if (!who) return `<p class="empty">${esc(t('st.none'))}</p>`;
+  const kids = studyKids();
+  const td = today();
+  const all = studyTasks(who);
+  const subjects = [...new Set(all.map(subjectOf))];
+  if (S.studySubj && !subjects.includes(S.studySubj)) S.studySubj = null;
+  const mine = all.filter((tk) => !S.studySubj || subjectOf(tk) === S.studySubj);
+  const ws = weekStart(td), we = addDays(ws, 6), nws = addDays(ws, 7), nwe = addDays(ws, 13);
+  const late = mine.filter((tk) => tk.due_date < td && !studyDone(tk, who));
+  const week = mine.filter((tk) => tk.due_date >= td && tk.due_date <= we);
+  const weekAll = all.filter((tk) => tk.due_date >= ws && tk.due_date <= we);
+  const wDone = weekAll.filter((tk) => studyDone(tk, who)).length;
+  const next = mine.filter((tk) => tk.due_date >= nws && tk.due_date <= nwe);
+  const byDay = (list) => {
+    const days = [...new Set(list.map((tk) => tk.due_date))];
+    return days.map((d) => `<h3 class="subhead">${esc(d === td ? t('td.today') : cap(weekdayName(d)) + ' ' + fmtDate(d, getLang()))}</h3>
+      <div class="list cols">${list.filter((tk) => tk.due_date === d).map((tk) => studyRow(tk, who)).join('')}</div>`).join('');
+  };
+  // per subject: done / all so far and in total
+  const subjCards = subjects.map((s) => {
+    const list = all.filter((tk) => subjectOf(tk) === s);
+    const done = list.filter((tk) => studyDone(tk, who)).length;
+    const due = list.filter((tk) => tk.due_date <= td).length;
+    const lateN = list.filter((tk) => tk.due_date < td && !studyDone(tk, who)).length;
+    const pct = list.length ? Math.round((100 * done) / list.length) : 0;
+    return `<button type="button" class="st-subj ${S.studySubj === s ? 'on' : ''}" data-act="studySubj" data-id="${esc(s)}">
+      <span class="st-ic">${subjIcon(s)}</span><span class="st-name">${esc(s)}</span>
+      <span class="st-bar"><span style="width:${pct}%"></span></span>
+      <span class="meta">${esc(t('st.doneOf', { done, n: list.length }))}${lateN ? ` · <b class="late">${esc(t('st.late', { n: lateN }))}</b>` : due && done >= due ? ' · ✓' : ''}</span></button>`;
+  }).join('');
+  const rest = S.studyAll ? mine.filter((tk) => tk.due_date > nwe) : [];
+  return `${isParent() ? `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>` : ''}
+    ${isParent() && kids.length > 1 ? `<div class="kind-chips">${kids.map((k) => `<button class="hchip ${k.user_id === who ? 'on' : ''}" data-act="studyWho" data-id="${k.user_id}">${esc(k.display_name)}</button>`).join('')}</div>` : ''}
+    <div class="st-head card">
+      <div><b>${esc(t('st.thisWeek'))}</b><div class="meta">${esc(t('st.doneOf', { done: wDone, n: weekAll.length }))}</div></div>
+      ${late.length ? `<div class="late"><b>⚠️ ${late.length}</b><div class="meta">${esc(t('st.overdue'))}</div></div>` : `<div><b>✓</b><div class="meta">${esc(t('st.noneLate'))}</div></div>`}
+      ${S.drills?.length ? `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}</button>` : ''}
+    </div>
+    <div class="st-subjs">${subjCards}</div>
+    ${S.studySubj ? `<p class="hint">${esc(t('st.filtered', { s: S.studySubj }))} <button class="small" data-act="studySubj" data-id="">${esc(t('calFilterAll'))}</button></p>` : ''}
+    ${late.length ? `<h2>⚠️ ${esc(t('st.overdue'))}</h2><div class="list cols">${late.map((tk) => studyRow(tk, who)).join('')}</div>` : ''}
+    <h2>📅 ${esc(t('st.week'))}</h2>${week.length ? byDay(week) : `<p class="allgood">${esc(t('st.weekFree'))}</p>`}
+    ${next.length ? fold('studyNext', `🗓️ ${esc(t('st.nextWeek'))}`, byDay(next), next.length) : ''}
+    ${S.studyAll ? byDay(rest) : ''}
+    <button class="small" data-act="studyAll">${esc(t(S.studyAll ? 'st.less' : 'st.all'))}</button>`;
+}
+
+// I dag: one line that leads to Skolearbejde instead of listing school tasks
+function studyTeaser() {
+  const who = isParent() ? null : uid();
+  const kids = who ? [S.me] : studyKids();
+  const td = today();
+  const parts = kids.map((m) => {
+    const list = studyTasks(m.user_id);
+    const todayN = list.filter((tk) => tk.due_date === td && !studyDone(tk, m.user_id)).length;
+    const lateN = list.filter((tk) => tk.due_date < td && !studyDone(tk, m.user_id)).length;
+    if (!list.length) return '';
+    return `${isParent() ? esc(m.display_name) + ': ' : ''}${esc(t('st.today', { n: todayN }))}${lateN ? ` · ⚠️ ${esc(t('st.late', { n: lateN }))}` : ''}`;
+  }).filter(Boolean);
+  if (!parts.length) return '';
+  return `<button class="st-teaser card" data-act="tab" data-id="study"><span>📚 <b>${esc(t('tabs.study'))}</b></span><span class="meta">${parts.join(' · ')} ›</span></button>`;
+}
+
 function openDialog(html) {
   dialog.innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -3847,6 +3949,9 @@ const ACTIONS = {
   ypView: (v) => { S.ypView = v; render(); window.scrollTo(0, 0); },
   planAll: (id) => { S.planAll = { ...(S.planAll || {}), [id]: !S.planAll?.[id] }; render(); },
   drWho: (id) => { S.drWho = id; render(); },
+  studyWho: (id) => { S.studyWho = id; render(); },
+  studySubj: (s) => { S.studySubj = s && S.studySubj !== s ? s : null; render(); },
+  studyAll: () => { S.studyAll = !S.studyAll; render(); },
   drStart: (id) => drStart(id),
   drPick: (k) => {
     const p = S.drPlay;

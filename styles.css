@@ -733,3 +733,16 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .dr-rule li.ok { color: var(--ok); } .dr-rule li.bad { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }
 .plan-stats { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
 .plan-stats .late { color: var(--danger); }
+
+/* Skolearbejde */
+.st-head { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 14px; }
+.st-head .late b { color: var(--danger); }
+.st-subjs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.st-subj { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; text-align: left; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); }
+.st-subj.on { border-color: var(--accent); }
+.st-subj .st-ic { grid-row: span 3; font-size: 1.5rem; }
+.st-subj .st-name { font-weight: 700; }
+.st-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.st-bar span { display: block; height: 100%; background: var(--accent); }
+.st-subj .late { color: var(--danger); }
+.st-teaser { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0; border: 2px solid var(--accent-soft); color: var(--ink); }
