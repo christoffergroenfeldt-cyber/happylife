@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '62'; // keep in step with CACHE in sw.js
+const APP_VERSION = '63'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -1466,6 +1466,7 @@ function taskDialog(task) {
     <h2>${esc(taskTitle(task))}</h2>
     ${task.due_date ? `<p class="meta">${esc(cap(weekdayName(task.due_date)))} ${esc(fmtDate(task.due_date, getLang()))}</p>` : ''}
     <div class="msg-body">${html(text)}</div>
+    ${diktatSentences(task).length && canSpeak() ? `<button type="button" class="primary dk-open" data-act="diktat" data-id="${task.id}">🔊 ${esc(t('dk.open'))}</button>` : ''}
     ${facit ? (isParent() || st.done
       ? `<details class="facit"><summary>${esc(t('tkFacit'))}</summary><div class="msg-body">${html(facit)}</div></details>`
       : `<p class="hint">${esc(t('tkFacitLater'))}</p>`) : ''}
@@ -3640,6 +3641,101 @@ function studyTeaser() {
   return `<button class="st-teaser card" data-act="tab" data-id="study"><span>📚 <b>${esc(t('tabs.study'))}</b></span><span class="meta">${parts.join(' · ')} ›</span></button>`;
 }
 
+
+// ------------------------------------------------------------ Diktat read aloud
+// A "Diktat:" task's sentences (numbered lines under FACIT) read aloud in Danish with the
+// device's own voice (Web Speech API): each sentence whole, then in short pieces with time
+// to write, then whole again. The text itself is not shown while reading.
+const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const diktatSentences = (task) => {
+  if (!/^diktat/i.test(task.title || '')) return [];
+  const [, ...rest] = (task.notes || '').split(/^FACIT[ \t]*$/m);
+  return rest.join('\n').split('\n').map((l) => l.match(/^\s*\d+[.)]\s+(.+)/)?.[1]?.trim()).filter(Boolean);
+};
+const daVoice = () => {
+  const vs = speechSynthesis.getVoices().filter((v) => /^da/i.test(v.lang));
+  return vs.find((v) => /sara|naja|helle|google/i.test(v.name)) || vs[0] || null;
+};
+const dkPause = (ms) => new Promise((r) => setTimeout(r, ms));
+function dkSay(text, rate) {
+  return new Promise((res) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'da-DK';
+    const v = daVoice();
+    if (v) u.voice = v;
+    u.rate = rate;
+    u.onend = res; u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+// pieces of at most 4 words, never across a comma
+const dkPieces = (s) => s.replace(/[.?!]$/, '').split(/,\s*/).flatMap((part) => {
+  const w = part.split(/\s+/).filter(Boolean); const out = [];
+  for (let i = 0; i < w.length; i += 4) out.push(w.slice(i, i + 4).join(' '));
+  return out;
+});
+
+function diktatOpen(id) {
+  const task = byId(S.tasks, id);
+  const list = task ? diktatSentences(task) : [];
+  if (!list.length) return;
+  if (canSpeak()) speechSynthesis.getVoices(); // wakes the voice list on some browsers
+  S.dk = { id, list, i: 0, busy: false, slow: store('hl-dk-slow') === '1', runId: 0 };
+  dkDraw();
+}
+
+function dkDraw() {
+  const d = S.dk;
+  if (!d) return;
+  const task = byId(S.tasks, d.id);
+  const last = d.i >= d.list.length - 1;
+  const noVoice = canSpeak() && speechSynthesis.getVoices().length && !daVoice();
+  openDialog(`<div class="form dk">
+    <h2>🔊 ${esc(taskTitle(task))}</h2>
+    ${!canSpeak() ? `<p class="hint">${esc(t('dk.noSpeech'))}</p>` : noVoice ? `<p class="hint">${esc(t('dk.noVoice'))}</p>` : ''}
+    <div class="dr-head"><b>${esc(t('dk.sentence', { i: d.i + 1, n: d.list.length }))}</b><span class="meta">${d.busy ? esc(t('dk.reading')) : ''}</span></div>
+    <div class="dr-bar"><span style="width:${Math.round((100 * d.i) / d.list.length)}%"></span></div>
+    <p class="hint">${esc(t('dk.how'))}</p>
+    <div class="dk-big">
+      ${d.busy ? `<button type="button" class="primary" data-act="dkStop">⏸ ${esc(t('dk.stop'))}</button>`
+        : `<button type="button" class="primary" data-act="dkRead">▶︎ ${esc(t('dk.read'))}</button>`}
+      <button type="button" data-act="dkWhole" ${d.busy ? 'disabled' : ''}>↻ ${esc(t('dk.again'))}</button>
+    </div>
+    <label class="check"><input type="checkbox" id="dkSlow" ${d.slow ? 'checked' : ''}><span>${esc(t('dk.slow'))}</span></label>
+    <div class="btns">
+      <button type="button" data-act="dkPrev" ${d.i === 0 || d.busy ? 'disabled' : ''}>‹</button>
+      <span class="grow"></span>
+      ${last ? `<button type="button" class="primary" data-act="dkDone" ${d.busy ? 'disabled' : ''}>✓ ${esc(t('dk.done'))}</button>`
+        : `<button type="button" data-act="dkNext" ${d.busy ? 'disabled' : ''}>${esc(t('dk.next'))} ›</button>`}
+    </div></div>`);
+  const cb = document.getElementById('dkSlow');
+  if (cb) cb.onchange = () => { d.slow = cb.checked; store('hl-dk-slow', cb.checked ? '1' : '0'); };
+}
+
+async function dkRead(wholeOnly) {
+  const d = S.dk;
+  if (!d || !canSpeak()) return;
+  speechSynthesis.cancel();
+  const run = ++d.runId;
+  const alive = () => S.dk === d && d.runId === run;
+  const s = d.list[d.i];
+  const r = d.slow ? 0.7 : 0.85;
+  d.busy = true; dkDraw();
+  await dkSay(s, r);
+  if (!wholeOnly) {
+    for (const p of dkPieces(s)) {
+      if (!alive()) return;
+      await dkPause(1200);
+      if (!alive()) return;
+      await dkSay(p, r - 0.1);
+      await dkPause(1800 + p.split(' ').length * (d.slow ? 1100 : 800));
+    }
+    if (!alive()) return;
+    await dkSay(s, r);
+  }
+  if (alive()) { d.busy = false; dkDraw(); }
+}
+
 function openDialog(html) {
   dialog.innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -3952,6 +4048,13 @@ const ACTIONS = {
   ypView: (v) => { S.ypView = v; render(); window.scrollTo(0, 0); },
   planAll: (id) => { S.planAll = { ...(S.planAll || {}), [id]: !S.planAll?.[id] }; render(); },
   drWho: (id) => { S.drWho = id; render(); },
+  diktat: (id) => diktatOpen(id),
+  dkRead: () => { dkRead(false); },
+  dkWhole: () => { dkRead(true); },
+  dkStop: () => { const d = S.dk; if (!d) return; d.runId++; speechSynthesis.cancel(); d.busy = false; dkDraw(); },
+  dkNext: () => { const d = S.dk; if (!d) return; d.i = Math.min(d.i + 1, d.list.length - 1); dkDraw(); },
+  dkPrev: () => { const d = S.dk; if (!d) return; d.i = Math.max(d.i - 1, 0); dkDraw(); },
+  dkDone: () => { const d = S.dk; S.dk = null; if (canSpeak()) speechSynthesis.cancel(); const tk = d && byId(S.tasks, d.id); if (tk) taskDialog(tk); else closeDialog(); },
   studyWho: (id) => { S.studyWho = id; render(); },
   studySubj: (s) => { S.studySubj = s && S.studySubj !== s ? s : null; render(); },
   studyAll: () => { S.studyAll = !S.studyAll; render(); },
