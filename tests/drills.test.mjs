@@ -1,0 +1,56 @@
+// Database tests for Øvelser (drills + attempts) against schema.sql in PGlite.
+// Run: npm i --no-save @electric-sql/pglite && node --test tests/drills.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const db = new PGlite();
+await db.exec(`
+  create role anon; create role authenticated; create role service_role;
+  create schema auth;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
+`);
+await db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+await db.exec(`grant usage on schema public to authenticated, anon;`);
+const DAD = '00000000-0000-0000-0000-00000000000d', KID = '00000000-0000-0000-0000-00000000000c', KID2 = '00000000-0000-0000-0000-0000000000c2', OTHER = '00000000-0000-0000-0000-0000000000ff';
+for (const u of [DAD, KID, KID2, OTHER]) await db.query('insert into auth.users values ($1)', [u]);
+async function as(user, sql, params = []) {
+  await db.exec(`set test.uid = '${user}'`); await db.exec('set role authenticated');
+  try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
+}
+const fam = (await as(DAD, `select * from create_family('G', 'Dad', '{father}')`))[0];
+await as(KID, `select join_family($1, 'Carl', '{child}')`, [fam.invite_code]);
+await as(KID2, `select join_family($1, 'Victor', '{child}')`, [fam.invite_code]);
+await as(OTHER, `select * from create_family('X', 'Other', '{father}')`);
+const set = JSON.parse(readFileSync(new URL('../school/drills-dansk.json', import.meta.url), 'utf8')).sets[0];
+const [{ id: DRILL }] = (await db.query(`insert into drills(family_id, ext_id, area, title, items) values ($1, $2, $3, $4, $5) returning id`,
+  [fam.id, set.ext, set.area, set.title, JSON.stringify(set.items)])).rows;
+
+test('family reads drills, others do not, nobody writes them', async () => {
+  assert.equal((await as(KID, 'select id from drills')).length, 1);
+  assert.equal((await as(OTHER, 'select id from drills')).length, 0);
+  await assert.rejects(as(DAD, `insert into drills(ext_id, area, title, items) values ('x','x','x','[]')`));
+});
+
+test('a child saves its own attempts; parents see all, siblings do not', async () => {
+  await as(KID, `insert into drill_attempts(drill_id, score, total, by_area) values ($1, 9, 12, '{"nutids-r":[9,12]}')`, [DRILL]);
+  await assert.rejects(as(KID, `insert into drill_attempts(drill_id, user_id, score, total) values ($1, $2, 12, 12)`, [DRILL, KID2]));
+  await assert.rejects(as(KID, `insert into drill_attempts(drill_id, score, total) values ($1, 13, 12)`, [DRILL]));
+  await assert.rejects(as(OTHER, `insert into drill_attempts(drill_id, score, total) values ($1, 1, 12)`, [DRILL]));
+  assert.equal((await as(DAD, 'select * from drill_attempts')).length, 1);
+  assert.equal((await as(KID, 'select * from drill_attempts')).length, 1);
+  assert.equal((await as(KID2, 'select * from drill_attempts')).length, 0);
+  await assert.rejects(as(KID, `update drill_attempts set score = 12`));
+});
+
+test('every exercise has a right answer and distinct options', () => {
+  const all = JSON.parse(readFileSync(new URL('../school/drills-dansk.json', import.meta.url), 'utf8'));
+  for (const s of all.sets) for (const it of s.items) {
+    assert.ok(it.o.length >= 2 && new Set(it.o).size === it.o.length, it.q);
+    if (s.kind === 'check') assert.ok(all.areas[it.a], `area ${it.a}`);
+  }
+});

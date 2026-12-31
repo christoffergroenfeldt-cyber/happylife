@@ -13,7 +13,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '57'; // keep in step with CACHE in sw.js
+const APP_VERSION = '58'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -153,6 +153,13 @@ async function loadAll() {
   // Skema subjects hidden by the family (null = older database without the table)
   const sh = await sb.from('skema_hidden').select('title');
   S.skemaHidden = sh.error ? null : sh.data.map((x) => x.title.toLowerCase());
+  // Øvelser (a missing table just means an older database)
+  const [dr, da] = await Promise.all([
+    sb.from('drills').select('*').order('sort'),
+    sb.from('drill_attempts').select('*').order('created_at'),
+  ]);
+  S.drills = dr.error ? [] : dr.data;
+  S.drillTries = da.error ? [] : da.data;
   Object.assign(S, { fdOrder: fd.data?.turn_order || [], fdIdeas: fdIdeas.data || [], fdWeeks: fdWeeks.data || [] });
   if (isParent()) {
     const td = today();
@@ -344,7 +351,7 @@ function render() {
   if (!S.session) return renderAuth();
   if (!S.me) return renderSetup();
   const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), 'moments', 'calendar', 'family'];
-  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && S.tab !== 'done') S.tab = 'today';
+  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && !(S.tab === 'drills' && S.drills?.length) && S.tab !== 'done') S.tab = 'today';
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const icons = {
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
@@ -355,7 +362,7 @@ function render() {
     calendar: svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     family: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>'),
   };
-  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, done: viewDone };
+  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, drills: viewDrills, done: viewDone };
   app.innerHTML = `
     <header class="top hero hero-${S.tab === 'today' ? 'home' : S.tab}">
       <div class="hero-text">
@@ -791,6 +798,7 @@ function viewToday() {
     ${isToday ? fold('who', `👨‍👩‍👧‍👦 ${esc(t('pk.whoWhat'))}`, familyTodaySection()) : ''}
     ${fold('snart', `🗓️ ${esc(t('upcoming'))}`, snart, all.length)}
     ${fdRow ? '' : famdayCard(true)}
+    ${drillsTeaser()}
     ${pricesTeaser()}
     ${parent && !anyTags ? `<p class="hint">💡 ${esc(t('td.tagHint'))}</p>` : ''}</div>`;
 }
@@ -3352,6 +3360,154 @@ function watchForm(w) {
 
 // ------------------------------------------------------------ dialog
 
+
+// ------------------------------------------------------------ Øvelser
+// Interactive exercises: practice sets give feedback after each answer, check sets
+// ('Tjek A/B') only at the end. Every finished round is saved, so the progress page
+// shows first vs latest check and the latest practice score per area.
+const DR_AREAS = ['nutids-r', 'forveksling', 'sammen', 'boejning', 'komma', 'laaneord', 'ordbog'];
+const drPct = (s, n) => (n ? Math.round((100 * s) / n) : null);
+const drAttempts = (who) => (S.drillTries || []).filter((a) => a.user_id === who)
+  .sort((a, b) => a.created_at.localeCompare(b.created_at));
+const drSet = (id) => (S.drills || []).find((d) => d.id === id);
+
+function drWho() {
+  if (!isParent()) return uid();
+  const kids = children();
+  if (!S.drWho || !(S.members || []).some((m) => m.user_id === S.drWho)) S.drWho = kids[0]?.user_id || uid();
+  return S.drWho;
+}
+
+// Per area: score of the first and the latest check, and of the latest practice round
+function drProgress(who) {
+  const tries = drAttempts(who);
+  const checks = tries.filter((a) => drSet(a.drill_id)?.kind === 'check');
+  const out = {};
+  for (const ar of DR_AREAS) {
+    const withArea = checks.filter((a) => a.by_area?.[ar]);
+    const first = withArea[0]?.by_area[ar], last = withArea.length > 1 ? withArea.at(-1).by_area[ar] : null;
+    const prac = tries.filter((a) => drSet(a.drill_id)?.area === ar);
+    out[ar] = {
+      first: first ? drPct(first[0], first[1]) : null,
+      last: last ? drPct(last[0], last[1]) : null,
+      prac: prac.length ? drPct(prac.at(-1).score, prac.at(-1).total) : null,
+      rounds: prac.length,
+    };
+  }
+  return { out, checks };
+}
+
+const drCell = (v) => (v == null ? '<span class="meta">–</span>' : `<b class="dr-pct ${v >= 80 ? 'good' : v >= 50 ? 'mid' : 'low'}">${v}%</b>`);
+
+function viewDrills() {
+  const who = drWho();
+  const kids = children();
+  const { out, checks } = drProgress(who);
+  const name = who === uid() ? t('dr.you') : memberName(who);
+  const rows = DR_AREAS.map((ar) => {
+    const o = out[ar];
+    const arrow = o.first != null && o.last != null ? (o.last > o.first ? ' <span class="dr-up">▲</span>' : o.last < o.first ? ' <span class="dr-down">▼</span>' : '') : '';
+    return `<tr><td>${esc(t('dr.ar.' + ar))}</td><td>${drCell(o.first)}</td><td>${drCell(o.last)}${arrow}</td><td>${drCell(o.prac)}${o.rounds ? ` <small class="meta">×${o.rounds}</small>` : ''}</td></tr>`;
+  }).join('');
+  const hist = checks.length ? `<div class="list tight">${checks.slice().reverse().slice(0, 8).map((a) => `<div class="row compact"><div class="body"><div class="ttl">${esc(drSet(a.drill_id)?.title || '')}</div><div class="meta">${esc(fmtDate(a.created_at.slice(0, 10), getLang()))}</div></div>${drCell(drPct(a.score, a.total))}</div>`).join('')}</div>` : `<p class="hint">${esc(t('dr.noCheck'))}</p>`;
+  // which check is next: the one taken least recently (A and B alternate)
+  const mine = drAttempts(uid());
+  const checkSets = (S.drills || []).filter((d) => d.kind === 'check').sort((a, b) => a.sort - b.sort);
+  const lastOf = (d) => mine.filter((a) => a.drill_id === d.id).at(-1)?.created_at || '';
+  const nextCheck = checkSets.slice().sort((a, b) => lastOf(a).localeCompare(lastOf(b)) || a.sort - b.sort)[0];
+  const setRow = (d) => {
+    const tries = mine.filter((a) => a.drill_id === d.id);
+    const last = tries.at(-1);
+    return `<button type="button" class="row mrow" data-act="drStart" data-id="${d.id}">
+      <div class="body"><div class="ttl">${d.kind === 'check' ? '🎯 ' : '✏️ '}${esc(d.title)}${d === nextCheck ? ` <small class="pill">${esc(t('dr.next'))}</small>` : ''}</div>
+      <div class="meta">${esc(t('dr.items', { n: d.items.length }))}${last ? ` · ${esc(t('dr.lastTime'))} ${drPct(last.score, last.total)}%` : ''}</div></div>
+      <span class="meta">›</span></button>`;
+  };
+  return `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>
+    ${isParent() && kids.length ? `<div class="kind-chips">${[...kids, S.me].map((m) => `<button class="hchip ${m.user_id === who ? 'on' : ''}" data-act="drWho" data-id="${m.user_id}">${esc(m.user_id === uid() ? t('dr.you') : m.display_name)}</button>`).join('')}</div>` : ''}
+    <h2>📈 ${esc(t('dr.progress', { name }))}</h2>
+    <table class="dr-table"><thead><tr><th>${esc(t('dr.areaCol'))}</th><th>${esc(t('dr.firstCheck'))}</th><th>${esc(t('dr.lastCheck'))}</th><th>${esc(t('dr.practice'))}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="hint">${esc(t('dr.how'))}</p>
+    <h3 class="subhead">${esc(t('dr.checks'))}</h3>${hist}
+    <h2>${esc(t('dr.doIt'))}</h2>
+    <div class="list">${checkSets.map(setRow).join('')}${(S.drills || []).filter((d) => d.kind !== 'check').sort((a, b) => a.sort - b.sort).map(setRow).join('')}</div>`;
+}
+
+function drShuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function drStart(id) {
+  const d = drSet(id);
+  if (!d) return;
+  const items = (d.kind === 'check' ? d.items : drShuffle(d.items)).map((it) => {
+    const opts = drShuffle(it.o.map((text, k) => ({ text, ok: k === 0 })));
+    return { ...it, opts };
+  });
+  S.drPlay = { d, items, i: 0, picked: null, answers: [] };
+  drDraw();
+}
+
+function drDraw() {
+  const p = S.drPlay;
+  if (!p) return;
+  const { d } = p;
+  if (p.i >= p.items.length) return drFinish();
+  const it = p.items[p.i];
+  const practice = d.kind !== 'check';
+  const shown = practice && p.picked != null;
+  const q = esc(it.q).replace('___', '<span class="dr-gap">___</span>');
+  openDialog(`<div class="form dr-play">
+    <div class="dr-head"><b>${esc(d.title)}</b><span class="meta">${p.i + 1} / ${p.items.length}</span></div>
+    <div class="dr-bar"><span style="width:${Math.round((100 * p.i) / p.items.length)}%"></span></div>
+    ${p.i === 0 && d.intro && p.picked == null ? `<p class="hint">${esc(d.intro)}</p>` : ''}
+    <p class="dr-q">${q}</p>
+    <div class="dr-opts">${it.opts.map((o, k) => `<button type="button" class="dr-opt ${shown ? (o.ok ? 'ok' : k === p.picked ? 'bad' : '') : ''}" data-act="drPick" data-id="${k}" ${shown ? 'disabled' : ''}>${esc(o.text)}</button>`).join('')}</div>
+    ${shown ? `<p class="dr-why ${it.opts[p.picked].ok ? 'ok' : 'bad'}">${it.opts[p.picked].ok ? '✓ ' : '✗ '}${esc(it.w || '')}</p>
+      <div class="btns"><span class="grow"></span><button type="button" class="primary" data-act="drNext">${esc(t('dr.nextQ'))}</button></div>`
+      : `<div class="btns"><button type="button" data-act="drQuit">${esc(t('dr.quit'))}</button></div>`}</div>`);
+}
+
+async function drFinish() {
+  const p = S.drPlay;
+  const { d } = p;
+  const byArea = {};
+  let score = 0;
+  const wrong = [];
+  p.answers.forEach((ok, k) => {
+    const it = p.items[k];
+    const ar = it.a || d.area;
+    byArea[ar] = byArea[ar] || [0, 0];
+    byArea[ar][1]++;
+    if (ok) { score++; byArea[ar][0]++; } else wrong.push(k);
+  });
+  const total = p.items.length;
+  S.drPlay = null;
+  const row = { drill_id: d.id, score, total, by_area: byArea, wrong };
+  const { data, error } = await sb.from('drill_attempts').insert(row).select().single();
+  if (!error && data) S.drillTries = [...(S.drillTries || []), data];
+  const pct = drPct(score, total);
+  const list = wrong.map((k) => {
+    const it = d.kind === 'check' ? d.items[k] : p.items[k];
+    return `<li><b>${esc(it.q.replace('___', '…'))}</b><br>✓ ${esc(it.o[0])} – ${esc(it.w || '')}</li>`;
+  }).join('');
+  openDialog(`<div class="form dr-play">
+    <h2>${pct >= 80 ? '🌟' : pct >= 50 ? '👍' : '💪'} ${score} / ${total} (${pct}%)</h2>
+    <p>${esc(t(pct >= 80 ? 'dr.great' : pct >= 50 ? 'dr.good' : 'dr.keep'))}</p>
+    ${error ? `<p class="hint">${esc(t('dr.notSaved'))}</p>` : ''}
+    ${list ? `<h3>${esc(t('dr.review'))}</h3><ul class="dr-review">${list}</ul>` : ''}
+    <div class="btns"><button type="button" data-act="drStart" data-id="${d.id}">↻ ${esc(t('dr.again'))}</button><span class="grow"></span><button type="button" class="primary" data-act="drDone">${esc(t('sc.close'))}</button></div></div>`);
+}
+
+function drillsTeaser() {
+  if (!S.drills?.length) return '';
+  const who = isParent() ? (children()[0]?.user_id || uid()) : uid();
+  const last = drAttempts(who).at(-1);
+  return `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}${last ? ` · ${esc(isParent() ? memberName(who) + ' ' : '')}${drPct(last.score, last.total)}%` : ''} →</button>`;
+}
+
 function openDialog(html) {
   dialog.innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -3662,6 +3818,19 @@ const ACTIONS = {
   ypChild: (k) => { S.ypChild = k; S.ypSubject = null; render(); },
   ypSubject: (k) => { S.ypSubject = k || null; render(); },
   ypView: (v) => { S.ypView = v; render(); window.scrollTo(0, 0); },
+  drWho: (id) => { S.drWho = id; render(); },
+  drStart: (id) => drStart(id),
+  drPick: (k) => {
+    const p = S.drPlay;
+    if (!p || p.picked != null) return;
+    const ok = p.items[p.i].opts[+k].ok;
+    p.answers[p.i] = ok;
+    if (p.d.kind === 'check') { p.i++; p.picked = null; } else p.picked = +k;
+    drDraw();
+  },
+  drNext: () => { const p = S.drPlay; if (!p) return; p.i++; p.picked = null; drDraw(); },
+  drQuit: () => { S.drPlay = null; closeDialog(); },
+  drDone: () => { closeDialog(); render(); },
   ypMove: (n) => {
     n = Number(n);
     if ((S.ypView || 'week') === 'week') S.ypWeek = n ? addDays(S.ypWeek || skemaThisWeek(), 7 * n) : null;

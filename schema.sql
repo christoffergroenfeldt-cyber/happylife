@@ -2586,3 +2586,51 @@ begin
   return n;
 end $$;
 revoke execute on function school_plan_items_set(uuid, text, text, jsonb) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- Øvelser
+-- Interactive exercises (multiple choice, checked in the app). A set belongs to the
+-- family; kind 'check' sets are the repeatable progress checks. Every finished round is
+-- saved in drill_attempts with the score per area, so parents can follow the progress.
+create table if not exists drills (
+  id         uuid primary key default gen_random_uuid(),
+  family_id  uuid not null default my_family() references families on delete cascade,
+  ext_id     text not null,
+  subject    text not null default 'Dansk',
+  area       text not null,
+  title      text not null,
+  kind       text not null default 'practice' check (kind in ('practice','check')),
+  level      text,
+  sort       int not null default 0,
+  intro      text,
+  items      jsonb not null check (jsonb_typeof(items) = 'array'),
+  created_at timestamptz not null default now(),
+  unique (family_id, ext_id)
+);
+alter table drills enable row level security;
+drop policy if exists dr_select on drills;
+create policy dr_select on drills for select using (family_id = my_family());
+revoke all on drills from anon, authenticated;
+grant select on drills to authenticated;
+
+create table if not exists drill_attempts (
+  id         uuid primary key default gen_random_uuid(),
+  drill_id   uuid not null references drills on delete cascade,
+  family_id  uuid not null default my_family() references families on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  score      int not null check (score >= 0),
+  total      int not null check (total > 0 and score <= total),
+  by_area    jsonb not null default '{}',
+  wrong      jsonb not null default '[]',
+  created_at timestamptz not null default now()
+);
+create index if not exists drill_attempts_user on drill_attempts(user_id, created_at);
+alter table drill_attempts enable row level security;
+drop policy if exists da_select on drill_attempts;
+create policy da_select on drill_attempts for select
+  using (family_id = my_family() and (user_id = auth.uid() or i_am_parent()));
+drop policy if exists da_insert on drill_attempts;
+create policy da_insert on drill_attempts for insert
+  with check (user_id = auth.uid() and family_id = my_family()
+    and exists (select 1 from drills d where d.id = drill_id and d.family_id = my_family()));
+revoke all on drill_attempts from anon, authenticated;
+grant select, insert on drill_attempts to authenticated;
