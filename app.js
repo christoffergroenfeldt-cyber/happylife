@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '63'; // keep in step with CACHE in sw.js
+const APP_VERSION = '64'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3679,7 +3679,10 @@ function diktatOpen(id) {
   const task = byId(S.tasks, id);
   const list = task ? diktatSentences(task) : [];
   if (!list.length) return;
-  if (canSpeak()) speechSynthesis.getVoices(); // wakes the voice list on some browsers
+  if (canSpeak()) {
+    speechSynthesis.getVoices(); // wakes the voice list on some browsers
+    speechSynthesis.onvoiceschanged = () => { if (S.dk && !S.dk.busy) dkDraw(); };
+  }
   S.dk = { id, list, i: 0, busy: false, slow: store('hl-dk-slow') === '1', runId: 0 };
   dkDraw();
 }
@@ -3715,6 +3718,8 @@ function dkDraw() {
 async function dkRead(wholeOnly) {
   const d = S.dk;
   if (!d || !canSpeak()) return;
+  // no Danish voice: an English voice reading Danish is worse than nothing
+  if (speechSynthesis.getVoices().length && !daVoice()) { toast(t('dk.noVoice'), true); return; }
   speechSynthesis.cancel();
   const run = ++d.runId;
   const alive = () => S.dk === d && d.runId === run;
