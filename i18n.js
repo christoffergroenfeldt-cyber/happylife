@@ -38,7 +38,7 @@ const STRINGS = {
       freeN: (n) => (n === 1 ? '1 ledig opgave – vælg' : `${n} ledige opgaver – vælg`), anyone: 'Alle kan tage den',
     },
     dn: { title: 'Udført', allDone: 'Alt er klaret 🎉', none: 'Intet er krydset af de seneste 30 dage.', help: 'Det, der er krydset af de seneste 30 dage. Fortryd, hvis noget blev krydset af ved en fejl.', yesterday: 'i går', moved: 'Flyttet til Udført' },
-    pl: { tasks: 'Opgaver og planer', pack: 'Pakkeliste', house: 'Huset', log: 'Udført', loose: 'Opgaver uden plan' },
+    pl: { tasks: 'Opgaver og planer', pack: 'Pakkeliste', house: 'Huset', log: 'Udført', loose: 'Opgaver uden plan', done: '{done} af {n} udført', late: '{n} overskredet', next: 'næste:', showAll: 'Vis alle ({n})', showLess: 'Vis færre' },
     sk: {
       title: 'Skema', week: 'Uge {n}', lessons: '{n} lekt. fra {t}', hideHelp: 'Tryk på et fag for at skjule det i skemaet (fx RESS). Tryk igen for at vise det.', none: 'Intet skema endnu. Slå 📚 Skema til på skolens kalender under Opsætning → Kalender fra iPhone.',
       help: 'Lektionerne kommer fra kalendere med 📚 Skema slået til (Opsætning → Kalender fra iPhone). De vises kun her.',
@@ -333,7 +333,7 @@ const STRINGS = {
       freeN: (n) => (n === 1 ? '1 free task – pick' : `${n} free tasks – pick`), anyone: 'Anyone can take it',
     },
     dn: { title: 'Done', allDone: 'All done 🎉', none: 'Nothing ticked off in the last 30 days.', help: 'What was ticked off in the last 30 days. Undo if something was ticked by mistake.', yesterday: 'yesterday', moved: 'Moved to Done' },
-    pl: { tasks: 'Tasks and plans', pack: 'Packing list', house: 'The house', log: 'Done', loose: 'Tasks without a plan' },
+    pl: { tasks: 'Tasks and plans', pack: 'Packing list', house: 'The house', log: 'Done', loose: 'Tasks without a plan', done: '{done} of {n} done', late: '{n} overdue', next: 'next:', showAll: 'Show all ({n})', showLess: 'Show fewer' },
     sk: {
       title: 'Timetable', week: 'Week {n}', lessons: '{n} lessons from {t}', hideHelp: 'Tap a subject to hide it from the timetable (e.g. RESS). Tap again to show it.', none: 'No timetable yet. Turn on 📚 Timetable for the school calendar under Setup → Calendar from iPhone.',
       help: 'Lessons come from calendars with 📚 Timetable on (Setup → Calendar from iPhone). They only show here.',
@@ -628,7 +628,7 @@ const STRINGS = {
       freeN: (n) => (n === 1 ? '1 tâche libre – choisir' : `${n} tâches libres – choisir`), anyone: 'Tout le monde peut la prendre',
     },
     dn: { title: 'Fait', allDone: 'Tout est fait 🎉', none: 'Rien de coché ces 30 derniers jours.', help: 'Ce qui a été coché ces 30 derniers jours. Annulez si quelque chose a été coché par erreur.', yesterday: 'hier', moved: 'Déplacé vers Fait' },
-    pl: { tasks: 'Tâches et plans', pack: 'Liste du sac', house: 'La maison', log: 'Fait', loose: 'Tâches sans plan' },
+    pl: { tasks: 'Tâches et plans', pack: 'Liste du sac', house: 'La maison', log: 'Fait', loose: 'Tâches sans plan', done: '{done} sur {n} faites', late: '{n} en retard', next: 'prochaine :', showAll: 'Tout afficher ({n})', showLess: 'Afficher moins' },
     sk: {
       title: 'Emploi du temps', week: 'Semaine {n}', lessons: '{n} cours dès {t}', hideHelp: 'Touchez une matière pour la masquer (ex. RESS). Touchez à nouveau pour l’afficher.', none: 'Pas encore d’emploi du temps. Activez 📚 Emploi du temps pour le calendrier de l’école sous Réglages → Calendrier de l’iPhone.',
       help: 'Les cours viennent des calendriers avec 📚 Emploi du temps activé (Réglages → Calendrier de l’iPhone). Ils ne s’affichent qu’ici.',

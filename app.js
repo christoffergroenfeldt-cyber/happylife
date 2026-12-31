@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '59'; // keep in step with CACHE in sw.js
+const APP_VERSION = '60'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -1485,12 +1485,25 @@ function viewPlan() {
   if (mode === 'pack') return seg + packPlan();
   const all = S.tasks.filter((task) => !isHouse(task)).map((task) => ({ task, st: taskState(task) }));
   const loose = all.filter(({ task }) => !task.plan_id);
+  // Follow-up per plan: one-off tasks with a date – done (by anyone, e.g. the child), overdue, next
+  const doneIds = new Set(S.done.map((d) => d.task_id));
+  const td = today();
   const plans = S.plans.map((p) => {
-    const items = all.filter(({ task }) => task.plan_id === p.id);
+    const items = all.filter(({ task }) => task.plan_id === p.id)
+      .sort((a, b) => (a.task.due_date || '9999').localeCompare(b.task.due_date || '9999'));
+    const dated = items.filter(({ task }) => task.recurrence === 'once' && task.due_date);
+    const isDone = (task) => doneIds.has(task.id);
+    const late = dated.filter(({ task }) => !isDone(task) && task.due_date < td);
+    const next = dated.find(({ task }) => !isDone(task) && task.due_date >= td);
+    const stats = dated.length ? `<p class="plan-stats">✓ ${esc(t('pl.done', { done: dated.length - dated.filter(({ task }) => !isDone(task)).length, n: dated.length }))}${late.length ? ` · <b class="late">⚠️ ${esc(t('pl.late', { n: late.length }))}</b>` : ''}${next ? ` · ${esc(t('pl.next'))} ${esc(weekdayName(next.task.due_date))} ${esc(fmtDate(next.task.due_date, getLang()))}` : ''}</p>` : '';
+    // Long plans show what's overdue and the next few; the rest behind a button
+    const long = dated.length > 10 && !S.planAll?.[p.id];
+    const shown = long ? [...late, ...dated.filter(({ task }) => !isDone(task) && task.due_date >= td).slice(0, 6)] : items;
     return `<div class="card plan">
-      <div class="plan-head"><div><h3>${esc(p.title)}</h3>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}</div>
+      <div class="plan-head"><div><h3>${esc(p.title)}</h3>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}${stats}</div>
         <button class="icon" data-act="editPlan" data-id="${p.id}" aria-label="${t('edit')}">✎</button></div>
-      <div class="list cols">${items.map(({ task }) => manageRow(task)).join('') || `<p class="empty">${esc(t('noTasks'))}</p>`}</div>
+      <div class="list cols">${shown.map(({ task }) => manageRow(task)).join('') || `<p class="empty">${esc(t('noTasks'))}</p>`}</div>
+      ${dated.length > 10 ? `<button class="small" data-act="planAll" data-id="${p.id}">${esc(long ? t('pl.showAll', { n: items.length }) : t('pl.showLess'))}</button>` : ''}
       <button class="small" data-act="newTask" data-id="${p.id}">＋ ${t('addTask')}</button></div>`;
   }).join('');
   return `${seg}
@@ -3832,6 +3845,7 @@ const ACTIONS = {
   ypChild: (k) => { S.ypChild = k; S.ypSubject = null; render(); },
   ypSubject: (k) => { S.ypSubject = k || null; render(); },
   ypView: (v) => { S.ypView = v; render(); window.scrollTo(0, 0); },
+  planAll: (id) => { S.planAll = { ...(S.planAll || {}), [id]: !S.planAll?.[id] }; render(); },
   drWho: (id) => { S.drWho = id; render(); },
   drStart: (id) => drStart(id),
   drPick: (k) => {

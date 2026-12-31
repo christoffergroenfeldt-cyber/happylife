@@ -731,3 +731,5 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .dr-rule p { margin: 0 0 6px; line-height: 1.45; }
 .dr-rule ul { margin: 0; padding-left: 18px; line-height: 1.5; }
 .dr-rule li.ok { color: var(--ok); } .dr-rule li.bad { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }
+.plan-stats { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
+.plan-stats .late { color: var(--danger); }
