@@ -725,3 +725,9 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .dr-opt:disabled { opacity: 1; }
 .dr-why { margin: 12px 0 4px; font-weight: 600; } .dr-why.ok { color: var(--ok); } .dr-why.bad { color: var(--danger); }
 .dr-review { padding-left: 18px; line-height: 1.45; } .dr-review li { margin-bottom: 8px; }
+.dr-rule { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.dr-rule:first-of-type { border-top: 0; }
+.dr-rule h3 { margin: 0 0 4px; font-size: 1rem; }
+.dr-rule p { margin: 0 0 6px; line-height: 1.45; }
+.dr-rule ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.dr-rule li.ok { color: var(--ok); } .dr-rule li.bad { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }

@@ -1,6 +1,6 @@
 // Happy Life service worker: app shell offline, data always live from Supabase.
-const CACHE = 'happylife-v58';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'dates.js', 'art.js', 'config.js', 'templates.js', 'catalog.js', 'places.js',
+const CACHE = 'happylife-v59';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'dates.js', 'art.js', 'config.js', 'templates.js', 'catalog.js', 'places.js', 'rules.js',
   'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -5,6 +5,7 @@ import { t, setLang, getLang, LANGS, IDEAS, EVENT_TASKS, PACK_IDEAS } from './i1
 import { RAINBOW_SMALL, PAGE_ART } from './art.js';
 import { CUISINES, CATALOG, NEARBY, onlineLinks, MAP_QUERY } from './catalog.js';
 import { geocode, fetchNearby } from './places.js';
+import { RULES } from './rules.js';
 import { AGES, ROUTINES, ROUTINE_REC, ROUTINE_TIME, TEMPLATES } from './templates.js';
 import { todayISO, daysBetween, addDays, trackerStatus, eventStatus, periodKey, periodEnd, eventOccurrence, fmtDate, nextWeekly, isoDow, weekStart } from './dates.js';
 
@@ -13,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '58'; // keep in step with CACHE in sw.js
+const APP_VERSION = '59'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3429,6 +3430,8 @@ function viewDrills() {
     <table class="dr-table"><thead><tr><th>${esc(t('dr.areaCol'))}</th><th>${esc(t('dr.firstCheck'))}</th><th>${esc(t('dr.lastCheck'))}</th><th>${esc(t('dr.practice'))}</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="hint">${esc(t('dr.how'))}</p>
     <h3 class="subhead">${esc(t('dr.checks'))}</h3>${hist}
+    <h2>📘 ${esc(t('dr.rules'))}</h2>
+    <div class="kind-chips dr-rules">${DR_AREAS.filter((ar) => RULES[ar]).map((ar) => `<button class="hchip" data-act="drRules" data-id="${ar}">${RULES[ar].icon} ${esc(t('dr.ar.' + ar))}</button>`).join('')}</div>
     <h2>${esc(t('dr.doIt'))}</h2>
     <div class="list">${checkSets.map(setRow).join('')}${(S.drills || []).filter((d) => d.kind !== 'check').sort((a, b) => a.sort - b.sort).map(setRow).join('')}</div>`;
 }
@@ -3467,7 +3470,7 @@ function drDraw() {
     <div class="dr-opts">${it.opts.map((o, k) => `<button type="button" class="dr-opt ${shown ? (o.ok ? 'ok' : k === p.picked ? 'bad' : '') : ''}" data-act="drPick" data-id="${k}" ${shown ? 'disabled' : ''}>${esc(o.text)}</button>`).join('')}</div>
     ${shown ? `<p class="dr-why ${it.opts[p.picked].ok ? 'ok' : 'bad'}">${it.opts[p.picked].ok ? '✓ ' : '✗ '}${esc(it.w || '')}</p>
       <div class="btns"><span class="grow"></span><button type="button" class="primary" data-act="drNext">${esc(t('dr.nextQ'))}</button></div>`
-      : `<div class="btns"><button type="button" data-act="drQuit">${esc(t('dr.quit'))}</button></div>`}</div>`);
+      : `<div class="btns"><button type="button" data-act="drQuit">${esc(t('dr.quit'))}</button><span class="grow"></span>${practice && RULES[it.a || d.area] ? `<button type="button" data-act="drRules" data-id="${it.a || d.area}">📘 ${esc(t('dr.rulesBtn'))}</button>` : ''}</div>`}</div>`);
 }
 
 async function drFinish() {
@@ -3499,6 +3502,17 @@ async function drFinish() {
     ${error ? `<p class="hint">${esc(t('dr.notSaved'))}</p>` : ''}
     ${list ? `<h3>${esc(t('dr.review'))}</h3><ul class="dr-review">${list}</ul>` : ''}
     <div class="btns"><button type="button" data-act="drStart" data-id="${d.id}">↻ ${esc(t('dr.again'))}</button><span class="grow"></span><button type="button" class="primary" data-act="drDone">${esc(t('sc.close'))}</button></div></div>`);
+}
+
+// Huskeregler for one area; from inside a practice round the dialog leads back to it
+function drRules(ar) {
+  const r = RULES[ar];
+  if (!r) return;
+  const inPlay = !!S.drPlay;
+  openDialog(`<div class="form dr-rules-dlg">
+    <h2>${r.icon} ${esc(t('dr.ar.' + ar))}</h2>
+    ${r.rules.map((x) => `<div class="dr-rule"><h3>${esc(x.h)}</h3><p>${esc(x.t)}</p>${x.ex.length ? `<ul>${x.ex.map((e) => `<li class="${e.startsWith('✗') ? 'bad' : e.startsWith('✓') ? 'ok' : ''}">${esc(e)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
+    <div class="btns"><span class="grow"></span>${inPlay ? `<button type="button" class="primary" data-act="drBack">‹ ${esc(t('dr.backToQ'))}</button>` : `<button type="button" data-act="close">${esc(t('sc.close'))}</button>`}</div></div>`);
 }
 
 function drillsTeaser() {
@@ -3828,6 +3842,8 @@ const ACTIONS = {
     if (p.d.kind === 'check') { p.i++; p.picked = null; } else p.picked = +k;
     drDraw();
   },
+  drRules: (ar) => drRules(ar),
+  drBack: () => drDraw(),
   drNext: () => { const p = S.drPlay; if (!p) return; p.i++; p.picked = null; drDraw(); },
   drQuit: () => { S.drPlay = null; closeDialog(); },
   drDone: () => { closeDialog(); render(); },
