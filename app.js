@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '64'; // keep in step with CACHE in sw.js
+const APP_VERSION = '65'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3507,7 +3507,7 @@ async function drFinish() {
   S.drPlay = null;
   const row = { drill_id: d.id, score, total, by_area: byArea, wrong };
   const { data, error } = await sb.from('drill_attempts').insert(row).select().single();
-  if (!error && data) S.drillTries = [...(S.drillTries || []), data];
+  if (!error && data) { S.drillTries = [...(S.drillTries || []), data]; await drAutoTick(); }
   const pct = drPct(score, total);
   const list = wrong.map((k) => {
     const it = d.kind === 'check' ? d.items[k] : p.items[k];
@@ -3530,6 +3530,28 @@ function drRules(ar) {
     <h2>${r.icon} ${esc(t('dr.ar.' + ar))}</h2>
     ${r.rules.map((x) => `<div class="dr-rule"><h3>${esc(x.h)}</h3><p>${esc(x.t)}</p>${x.ex.length ? `<ul>${x.ex.map((e) => `<li class="${e.startsWith('✗') ? 'bad' : e.startsWith('✓') ? 'ok' : ''}">${esc(e)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
     <div class="btns"><span class="grow"></span>${inPlay ? `<button type="button" class="primary" data-act="drBack">‹ ${esc(t('dr.backToQ'))}</button>` : `<button type="button" data-act="close">${esc(t('sc.close'))}</button>`}</div></div>`);
+}
+
+// A school task "Øvelser: …" is ticked off by itself once every exercise set it names
+// ("Øvelser: Tjek A", or "Øvelser → Nutids-r" in its text) has a finished round since it started
+const drNamed = (task) => {
+  const text = `${task.title}\n${task.notes || ''}`;
+  const names = [...text.matchAll(/(?:^Øvelser:|Øvelser →)\s*(?:🎯\s*)?([^\n(.,]+)/gm)]
+    .flatMap((m) => m[1].split(/\s+og\s+/)).map((x) => x.trim().toLowerCase());
+  return (S.drills || []).filter((d) => names.includes(d.title.toLowerCase()));
+};
+async function drAutoTick() {
+  const me = uid(), td = today();
+  const due = (S.tasks || []).filter((tk) => isSchoolTask(tk) && tk.assignees.includes(me) && /^Øvelser:/.test(tk.title)
+    && tk.start_date <= td && !studyDone(tk, me));
+  for (const tk of due) {
+    const sets = drNamed(tk);
+    if (!sets.length) continue;
+    const ok = sets.every((d) => (S.drillTries || []).some((a) => a.user_id === me && a.drill_id === d.id && localDay(a.created_at) >= tk.start_date));
+    if (!ok) continue;
+    const { data } = await sb.from('task_done').insert({ task_id: tk.id, period: taskState(tk).period, done_on: td }).select().single();
+    if (data) { S.done = [...S.done, data]; toast(`✓ ${taskTitle(tk)}`); }
+  }
 }
 
 function drillsTeaser() {
@@ -3574,6 +3596,21 @@ function studyRow(task, who, opts = {}) {
       <div class="meta one">${esc([subj, opts.date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : '', mins ? `${mins} min.` : ''].filter(Boolean).join(' · '))}</div></button></div>`;
 }
 
+// Skolearbejde: latest check per area and the last rounds in Øvelser
+function studyDrills(who) {
+  if (!S.drills?.length) return '';
+  const tries = drAttempts(who);
+  const { out, checks } = drProgress(who);
+  const lastCheck = checks.at(-1);
+  const weak = DR_AREAS.map((ar) => ({ ar, v: out[ar].last ?? out[ar].first ?? out[ar].prac })).filter((x) => x.v != null).sort((a, b) => a.v - b.v);
+  const recent = tries.slice().reverse().slice(0, 5).map((a) => `<div class="row compact"><div class="body"><div class="ttl">${drSet(a.drill_id)?.kind === 'check' ? '🎯 ' : '✏️ '}${esc(drSet(a.drill_id)?.title || '')}</div>
+    <div class="meta">${esc(fmtDate(localDay(a.created_at), getLang()))}</div></div>${drCell(drPct(a.score, a.total))}</div>`).join('');
+  return fold('studyDrills', `✏️ ${esc(t('tabs.drills'))}${lastCheck ? ` · ${esc(drSet(lastCheck.drill_id)?.title || '')} ${drPct(lastCheck.score, lastCheck.total)}%` : ''}`,
+    `${weak.length ? `<p class="hint">${esc(t('st.weakest'))}: ${weak.slice(0, 2).map((x) => `${esc(t('dr.ar.' + x.ar))} ${x.v}%`).join(', ')}</p>` : `<p class="hint">${esc(t('dr.noCheck'))}</p>`}
+     ${recent ? `<div class="list tight">${recent}</div>` : ''}
+     <button class="small" data-act="tab" data-id="drills">${esc(t('st.allDrills'))} →</button>`, tries.length);
+}
+
 function viewStudy() {
   const who = studyWho();
   if (!who) return `<p class="empty">${esc(t('st.none'))}</p>`;
@@ -3615,6 +3652,7 @@ function viewStudy() {
       ${S.drills?.length ? `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}</button>` : ''}
     </div>
     <div class="st-subjs">${subjCards}</div>
+    ${studyDrills(who)}
     ${S.studySubj ? `<p class="hint">${esc(t('st.filtered', { s: S.studySubj }))} <button class="small" data-act="studySubj" data-id="">${esc(t('calFilterAll'))}</button></p>` : ''}
     ${late.length ? `<h2>⚠️ ${esc(t('st.overdue'))}</h2><div class="list cols">${late.map((tk) => studyRow(tk, who, { date: true })).join('')}</div>` : ''}
     <h2>📅 ${esc(t('st.week'))}</h2>${week.length ? byDay(week) : `<p class="allgood">${esc(t('st.weekFree'))}</p>`}

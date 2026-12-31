@@ -1,180 +1,1632 @@
 {
-  "areas": {
-    "nutids-r": "Nutids-r",
-    "forveksling": "Ord der ligner hinanden",
-    "sammen": "Et eller flere ord",
-    "boejning": "Rigtig form",
-    "komma": "Komma",
-    "laaneord": "Låneord",
-    "ordbog": "Ordbog og alfabet"
-  },
-  "note": "o[0] is the right answer; the app shuffles the options",
-  "sets": [
+ "areas": {
+  "nutids-r": "Nutids-r",
+  "forveksling": "Ord der ligner hinanden",
+  "sammen": "Et eller flere ord",
+  "boejning": "Rigtig form",
+  "komma": "Komma",
+  "laaneord": "Låneord",
+  "ordbog": "Ordbog og alfabet"
+ },
+ "note": "o[0] is the right answer; the app shuffles the options",
+ "sets": [
+  {
+   "ext": "dansk-nutids-r",
+   "area": "nutids-r",
+   "title": "Nutids-r",
+   "sort": 1,
+   "intro": "Kan du sætte 'jeg' foran ordet, skal det have r. Kan du sætte 'at' foran, skal det ikke. Er du i tvivl, så skift ordet ud med 'spise' – der kan man høre r'et.",
+   "items": [
     {
-      "ext": "dansk-nutids-r", "area": "nutids-r", "title": "Nutids-r", "sort": 1,
-      "intro": "Kan du sætte 'jeg' foran ordet, skal det have r. Kan du sætte 'at' foran, skal det ikke. Er du i tvivl, så skift ordet ud med 'spise' – der kan man høre r'et.",
-      "items": [
-        { "q": "Min søster ___ fransk i skolen.", "o": ["lærer", "lære"], "w": "Hun lærer (jeg lærer) – nutid med r." },
-        { "q": "Jeg vil gerne ___ at spille guitar.", "o": ["lære", "lærer"], "w": "at lære – efter 'vil' kommer navnemåden uden r." },
-        { "q": "Han ___ altid for sent til træning.", "o": ["kommer", "komme"], "w": "Han kommer (han spiser) – nutid med r." },
-        { "q": "Vi skal ___ hjem nu.", "o": ["køre", "kører"], "w": "at køre – efter 'skal' uden r." },
-        { "q": "Det er svært at ___ stille.", "o": ["sidde", "sidder"], "w": "at sidde – 'at' foran, ingen r." },
-        { "q": "Hvorfor ___ du ikke med?", "o": ["tager", "tage"], "w": "du tager (du spiser) – nutid med r." },
-        { "q": "Jeg prøver at ___ mine lektier hurtigt.", "o": ["lave", "laver"], "w": "at lave – 'at' foran, ingen r." },
-        { "q": "Min lillebror ___ fodbold efter skole.", "o": ["spiller", "spille"], "w": "han spiller – nutid med r." },
-        { "q": "Du skal huske at ___ dine tænder.", "o": ["børste", "børster"], "w": "at børste – 'at' foran, ingen r." },
-        { "q": "Hun begynder at ___ sig.", "o": ["kede", "keder"], "w": "at kede sig – 'at' foran, ingen r." },
-        { "q": "Læreren ___, at vi skal skrive en stil.", "o": ["siger", "sige"], "w": "læreren siger (læreren spiser) – nutid med r." },
-        { "q": "Kan du ___ mig med opgaven?", "o": ["hjælpe", "hjælper"], "w": "kan du hjælpe – efter 'kan' uden r." }
-      ]
+     "q": "Min søster ___ fransk i skolen.",
+     "o": [
+      "lærer",
+      "lære"
+     ],
+     "w": "Hun lærer (jeg lærer) – nutid med r."
     },
     {
-      "ext": "dansk-forveksling", "area": "forveksling", "title": "Ord der ligner hinanden", "sort": 2,
-      "intro": "for/får, ad/af, nogen/nogle, ligge/lægge, sin/hans, vil/ville, når/nå – ord der lyder ens, men betyder noget forskelligt.",
-      "items": [
-        { "q": "Hvad ___ vi til aftensmad?", "o": ["får", "for"], "w": "'får' kommer af at få. 'for' er et lille forholdsord: tak for mad." },
-        { "q": "Tak ___ i dag.", "o": ["for", "får"], "w": "'tak for' – forholdsordet for." },
-        { "q": "Vi gik ___ stien ned til stranden.", "o": ["ad", "af"], "w": "'ad' bruges om vej og retning: ad stien, ud ad døren." },
-        { "q": "Bogen er skrevet ___ en dansk forfatter.", "o": ["af", "ad"], "w": "'af' fortæller hvem der gør noget: skrevet af." },
-        { "q": "Er der ___, der vil have kage?", "o": ["nogen", "nogle"], "w": "'nogen' i spørgsmål og om én person: er der nogen?" },
-        { "q": "Jeg har ___ gode venner i klassen.", "o": ["nogle", "nogen"], "w": "'nogle' om et vist antal i en almindelig sætning: nogle venner." },
-        { "q": "Bogen ___ på bordet.", "o": ["ligger", "lægger"], "w": "Ting ligger (står stille). Man lægger noget (en handling)." },
-        { "q": "Jeg ___ telefonen i tasken.", "o": ["lægger", "ligger"], "w": "Jeg lægger noget et sted – handlingen." },
-        { "q": "Carl tog ___ cykel, ikke Victors.", "o": ["sin", "hans"], "w": "'sin' når det er grundleddets egen: Carl tog sin (egen) cykel." },
-        { "q": "Victor lånte Carls jakke, fordi ___ egen var våd.", "o": ["hans", "sin"], "w": "'sin' kan ikke stå i selve grundleddet – her er 'hans egen' grundled." },
-        { "q": "Han ___ gerne have været med i går.", "o": ["ville", "vil"], "w": "'i går' er datid, så datidsformen ville." },
-        { "q": "Jeg kommer, ___ jeg har tid.", "o": ["når", "nå"], "w": "'når' = på det tidspunkt. 'nå' = nå bussen, eller 'nå!'." }
-      ]
+     "q": "Jeg vil gerne ___ at spille guitar.",
+     "o": [
+      "lære",
+      "lærer"
+     ],
+     "w": "at lære – efter 'vil' kommer navnemåden uden r."
     },
     {
-      "ext": "dansk-sammen", "area": "sammen", "title": "Et eller flere ord", "sort": 3,
-      "intro": "Sammensatte navneord skrives i ét ord – kan du bøje det (grovsmeden), er det ét ord. Faste udtryk som i dag og til sidst skrives i to ord.",
-      "items": [
-        { "q": "Vi spillede på ___.", "o": ["fodboldbanen", "fodbold banen"], "w": "Sammensat navneord – ét ord." },
-        { "q": "Jeg har fri ___.", "o": ["i dag", "idag"], "w": "'i dag' skrives altid i to ord, ligesom i morgen og i aften." },
-        { "q": "Vi kom ___ hjem.", "o": ["til sidst", "tilsidst"], "w": "'til sidst' er to ord." },
-        { "q": "Husk din ___.", "o": ["tandbørste", "tand børste"], "w": "Sammensat navneord – ét ord." },
-        { "q": "Vi ses ___.", "o": ["i morgen", "imorgen"], "w": "'i morgen' er to ord." },
-        { "q": "Træerne taber bladene om ___.", "o": ["efteråret", "efter året"], "w": "Årstiden efterår er ét ord." },
-        { "q": "Lyden kom ___.", "o": ["udefra", "ude fra"], "w": "'udefra' er ét ord." },
-        { "q": "Du kan ___ læse en bog.", "o": ["for eksempel", "foreksempel"], "w": "'for eksempel' er to ord (fx)." },
-        { "q": "Hun glemte sin ___.", "o": ["mobiltelefon", "mobil telefon"], "w": "Sammensat navneord – ét ord." },
-        { "q": "Jeg havde læst bogen ___.", "o": ["i forvejen", "iforvejen"], "w": "'i forvejen' er to ord." },
-        { "q": "Jeg forstår det ___ ikke.", "o": ["overhovedet", "over hovedet"], "w": "'overhovedet' (= slet) er ét ord. 'over hovedet' er over ens hoved." },
-        { "q": "Han arbejder som ___ på værkstedet.", "o": ["grovsmed", "grov smed"], "w": "En grovsmed er et fag – ét ord. En grov smed er en smed, der er grov." }
-      ]
+     "q": "Han ___ altid for sent til træning.",
+     "o": [
+      "kommer",
+      "komme"
+     ],
+     "w": "Han kommer (han spiser) – nutid med r."
     },
     {
-      "ext": "dansk-boejning", "area": "boejning", "title": "Rigtig form", "sort": 4,
-      "intro": "Bøjning af udsagnsord og navneord – især de uregelmæssige. Slå op i Retskrivningsordbogen, hvis du er i tvivl.",
-      "items": [
-        { "q": "I går ___ vi op med at spille.", "o": ["holdt", "holdte"], "w": "holde – holdt – holdt. 'holdte' findes ikke." },
-        { "q": "Hun ___ nøglerne under sofaen.", "o": ["fandt", "fant"], "w": "finde – fandt – fundet." },
-        { "q": "Vi har ___ hele dagen.", "o": ["arbejdet", "arbejdt"], "w": "arbejde – arbejdede – arbejdet." },
-        { "q": "Børnene kom ___ ind ad døren.", "o": ["grinende", "grinene"], "w": "-ende ved udsagnsord (grine → grinende). -ene er flertal bestemt: børnene." },
-        { "q": "Alle ___ var med på turen.", "o": ["eleverne", "elevene"], "w": "en elev – elever – eleverne." },
-        { "q": "Bilen er ___ til værkstedet.", "o": ["kørt", "kørte"], "w": "Efter 'er/har' kommer kort tillægsform: kørt." },
-        { "q": "Han ___ ingenting i går.", "o": ["sagde", "sagt"], "w": "Datid: sagde. 'sagt' bruges efter har: har sagt." },
-        { "q": "Jeg har ___ bogen færdig.", "o": ["læst", "læste"], "w": "Efter 'har' kommer tillægsform: har læst." },
-        { "q": "Hun ___ sine forældre i weekenden.", "o": ["besøgte", "besøgt"], "w": "Datid: besøgte. Med har: har besøgt." },
-        { "q": "Der er mange ___ i byen.", "o": ["museer", "museumer"], "w": "et museum – museer – museerne." },
-        { "q": "Jeg har to ___.", "o": ["computere", "computers"], "w": "Dansk flertal: computere (ikke engelsk -s)." },
-        { "q": "De ___ hele vejen hjem.", "o": ["løb", "løbte"], "w": "løbe – løb – løbet." }
-      ]
+     "q": "Vi skal ___ hjem nu.",
+     "o": [
+      "køre",
+      "kører"
+     ],
+     "w": "at køre – efter 'skal' uden r."
     },
     {
-      "ext": "dansk-komma", "area": "komma", "title": "Komma", "sort": 5,
-      "intro": "Komma mellem to helsætninger (også foran og/men/for, når der kommer et nyt grundled). Komma efter en ledsætning, der står først. Komma i opremsninger.",
-      "items": [
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Da vi kom hjem, var maden klar.", "Da vi kom, hjem var maden klar.", "Da vi kom hjem var maden klar."], "w": "'Da vi kom hjem' er en ledsætning, der står først – komma efter den." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Jeg ville gerne med, men jeg var syg.", "Jeg ville gerne med men, jeg var syg.", "Jeg ville gerne med men jeg var syg."], "w": "To helsætninger bundet sammen af 'men' – komma foran men." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Vi købte æbler, pærer og bananer.", "Vi købte æbler pærer og bananer.", "Vi købte, æbler, pærer og bananer."], "w": "Opremsning: komma mellem leddene, men ikke foran 'og'." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Hvis det regner, bliver vi inde.", "Hvis det regner bliver, vi inde.", "Hvis, det regner bliver vi inde."], "w": "Ledsætningen 'Hvis det regner' står først – komma efter." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Hun løb hurtigt, og hun vandt løbet.", "Hun løb hurtigt og, hun vandt løbet.", "Hun løb, hurtigt og hun vandt løbet."], "w": "To helsætninger med hvert sit grundled (hun ... hun) – komma foran og." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Hun løb hurtigt og vandt løbet.", "Hun løb hurtigt, og vandt løbet."], "w": "Samme grundled deles (hun løb og vandt) – intet komma." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Fordi bussen var forsinket, kom vi for sent.", "Fordi bussen var forsinket kom, vi for sent.", "Fordi, bussen var forsinket kom vi for sent."], "w": "Ledsætningen står først – komma efter den." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Når klokken ringer, går vi ind.", "Når klokken ringer går, vi ind.", "Når, klokken ringer går vi ind."], "w": "Ledsætningen står først – komma efter den." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Han spiller fodbold, håndbold og badminton.", "Han spiller fodbold håndbold og badminton.", "Han spiller fodbold, håndbold, og badminton."], "w": "Opremsning: komma mellem leddene, ikke foran 'og'." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Jeg kan ikke komme i dag, for jeg skal til tandlæge.", "Jeg kan ikke komme i dag for, jeg skal til tandlæge.", "Jeg kan ikke komme i dag for jeg skal til tandlæge."], "w": "To helsætninger bundet sammen af 'for' – komma foran for." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Selvom det var koldt, badede vi.", "Selvom det var koldt badede, vi.", "Selvom, det var koldt badede vi."], "w": "Ledsætningen står først – komma efter den." },
-        { "q": "Vælg sætningen med rigtige kommaer.", "o": ["Mor laver mad, og far dækker bord.", "Mor laver mad og, far dækker bord.", "Mor laver, mad og far dækker bord."], "w": "To helsætninger med hvert sit grundled – komma foran og." }
-      ]
+     "q": "Det er svært at ___ stille.",
+     "o": [
+      "sidde",
+      "sidder"
+     ],
+     "w": "at sidde – 'at' foran, ingen r."
     },
     {
-      "ext": "dansk-laaneord", "area": "laaneord", "title": "Låneord", "sort": 6,
-      "intro": "Mange ord fra fransk og engelsk starter med en sj-lyd, men staves med ch, g eller j.",
-      "items": [
-        { "q": "Hvordan staves ordet? (Han kører taxa og er ...)", "o": ["chauffør", "sjåfør", "chaufør"], "w": "chauffør – fra fransk, med ch og ff." },
-        { "q": "Hvordan staves ordet? (en plade ...)", "o": ["chokolade", "sjokolade", "chocolade"], "w": "chokolade – ch og k." },
-        { "q": "Hvordan staves ordet? (skriver i avisen)", "o": ["journalist", "sjournalist", "gournalist"], "w": "journalist – med j." },
-        { "q": "Hvordan staves ordet? (krimi er en ...)", "o": ["genre", "sjanger", "jenre"], "w": "genre – med g." },
-        { "q": "Hvordan staves ordet? (lederen i køkkenet)", "o": ["chef", "sjef", "chéf"], "w": "chef – med ch." },
-        { "q": "Hvordan staves ordet? (at være misundelig: ...)", "o": ["jalousi", "chalousi", "galousi"], "w": "jalousi – med j." },
-        { "q": "Hvordan staves ordet? (Einstein var et ...)", "o": ["geni", "jeni", "cheni"], "w": "geni – med g." },
-        { "q": "Hvordan staves ordet? (hun har ...)", "o": ["charme", "sjarme", "jarme"], "w": "charme – med ch." },
-        { "q": "Hvordan staves ordet? (bilen står i ...)", "o": ["garage", "garasje", "garache"], "w": "garage – sj-lyden til sidst staves med g." },
-        { "q": "Hvordan staves ordet? (dessert der dirrer)", "o": ["gelé", "jelé", "chelé"], "w": "gelé – med g." },
-        { "q": "Hvordan staves ordet? (en svamp på pizzaen)", "o": ["champignon", "sjampinjon", "champinjon"], "w": "champignon – ch og gn." },
-        { "q": "Hvordan staves ordet? (det var rigtig ...)", "o": ["sjov", "chov", "jov"], "w": "sjov er et dansk ord – her staves sj-lyden sj." }
-      ]
+     "q": "Hvorfor ___ du ikke med?",
+     "o": [
+      "tager",
+      "tage"
+     ],
+     "w": "du tager (du spiser) – nutid med r."
     },
     {
-      "ext": "dansk-ordbog", "area": "ordbog", "title": "Ordbog og alfabet", "sort": 7,
-      "intro": "I ordbogen står ordene i alfabetisk orden, og æ, ø, å kommer sidst. Du slår op under grundformen: at-formen for udsagnsord, ental for navneord.",
-      "items": [
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["bade", "bage", "bane"], "w": "ba-d kommer før ba-g og ba-n." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["skole", "skov", "skål"], "w": "sko-l før sko-v. å kommer helt til sidst." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["ære", "øre", "åre"], "w": "Rækkefølgen er æ, ø, å." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["hul", "hund", "hus"], "w": "hu-l før hu-n før hu-s." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["yoghurt", "zebra", "æble"], "w": "y kommer før z, og æ kommer efter z." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["kaste", "kat", "katte"], "w": "ka-s kommer før ka-t." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["leg", "lege", "lejr"], "w": "Det korteste ord står først, når begyndelsen er ens: leg før lege." },
-        { "q": "Hvilket ord står først i ordbogen?", "o": ["mel", "mus", "mælk"], "w": "e før u, og æ kommer sidst." },
-        { "q": "Du vil tjekke 'skrev'. Hvad slår du op?", "o": ["skrive", "skrev", "skreven"], "w": "Udsagnsord slås op i at-formen: at skrive." },
-        { "q": "Du vil tjekke 'børnene'. Hvad slår du op?", "o": ["barn", "børn", "børne"], "w": "Navneord slås op i ental: et barn." },
-        { "q": "Du vil tjekke 'største'. Hvad slår du op?", "o": ["stor", "størst", "større"], "w": "Tillægsord slås op i grundformen: stor." },
-        { "q": "Du vil tjekke 'gik'. Hvad slår du op?", "o": ["gå", "gik", "gået"], "w": "at gå – gik – gået." }
-      ]
+     "q": "Jeg prøver at ___ mine lektier hurtigt.",
+     "o": [
+      "lave",
+      "laver"
+     ],
+     "w": "at lave – 'at' foran, ingen r."
     },
     {
-      "ext": "dansk-tjek-a", "area": "tjek", "kind": "check", "title": "Tjek A", "sort": 10,
-      "intro": "Et tjek med to opgaver fra hvert område. Tag det uden hjælp – det viser, hvor du står. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
-      "items": [
-        { "a": "nutids-r", "q": "Han ___ altid sin madpakke.", "o": ["glemmer", "glemme"], "w": "han glemmer – nutid med r." },
-        { "a": "nutids-r", "q": "Husk at ___ døren.", "o": ["låse", "låser"], "w": "at låse – ingen r." },
-        { "a": "forveksling", "q": "Jeg ___ en ny cykel til jul.", "o": ["får", "for"], "w": "får – af at få." },
-        { "a": "forveksling", "q": "Hun kiggede ud ___ vinduet.", "o": ["ad", "af"], "w": "ud ad vinduet – retning." },
-        { "a": "sammen", "q": "Vi ses ___.", "o": ["i aften", "iaften"], "w": "i aften – to ord." },
-        { "a": "sammen", "q": "Han glemte sin ___.", "o": ["skoletaske", "skole taske"], "w": "Sammensat navneord – ét ord." },
-        { "a": "boejning", "q": "Vi ___ hjem fra stranden i går.", "o": ["cyklede", "cyklet"], "w": "Datid: cyklede. Med har: har cyklet." },
-        { "a": "boejning", "q": "Kaffen er ___.", "o": ["drukket", "drakt"], "w": "drikke – drak – drukket." },
-        { "a": "komma", "q": "Vælg sætningen med rigtige kommaer.", "o": ["Efter at vi havde spist, gik vi en tur.", "Efter at vi havde spist gik, vi en tur.", "Efter at vi havde, spist gik vi en tur."], "w": "Ledsætningen står først – komma efter den." },
-        { "a": "komma", "q": "Vælg sætningen med rigtige kommaer.", "o": ["Jeg ringede, men ingen svarede.", "Jeg ringede men, ingen svarede.", "Jeg ringede men ingen svarede."], "w": "To helsætninger med 'men' – komma foran men." },
-        { "a": "laaneord", "q": "Hvordan staves ordet? (hun er lidt ...)", "o": ["genert", "sjenert", "chenert"], "w": "genert – med g." },
-        { "a": "laaneord", "q": "Hvordan staves ordet? (en god ...)", "o": ["chance", "sjance", "jance"], "w": "chance – med ch." },
-        { "a": "ordbog", "q": "Hvilket ord står først i ordbogen?", "o": ["fem", "fly", "får"], "w": "e før l, og å kommer sidst." },
-        { "a": "ordbog", "q": "Du vil tjekke 'fløj'. Hvad slår du op?", "o": ["flyve", "fløj", "flyver"], "w": "at flyve – fløj – fløjet." }
-      ]
+     "q": "Min lillebror ___ fodbold efter skole.",
+     "o": [
+      "spiller",
+      "spille"
+     ],
+     "w": "han spiller – nutid med r."
     },
     {
-      "ext": "dansk-tjek-b", "area": "tjek", "kind": "check", "title": "Tjek B", "sort": 11,
-      "intro": "Et tjek med to opgaver fra hvert område. Tag det uden hjælp – det viser, hvor du står. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
-      "items": [
-        { "a": "nutids-r", "q": "Hun ___ på bussen hver morgen.", "o": ["venter", "vente"], "w": "hun venter – nutid med r." },
-        { "a": "nutids-r", "q": "Det er sjovt at ___ tegneserier.", "o": ["læse", "læser"], "w": "at læse – ingen r." },
-        { "a": "forveksling", "q": "Der var ikke ___ hjemme.", "o": ["nogen", "nogle"], "w": "'ikke nogen' – nogen i nægtende sætninger." },
-        { "a": "forveksling", "q": "Katten ___ i solen.", "o": ["ligger", "lægger"], "w": "Katten ligger – den gør ikke noget ved noget." },
-        { "a": "sammen", "q": "Vi tager hjem ___.", "o": ["bagefter", "bag efter"], "w": "bagefter (= senere) – ét ord." },
-        { "a": "sammen", "q": "Husk din ___.", "o": ["cykelhjelm", "cykel hjelm"], "w": "Sammensat navneord – ét ord." },
-        { "a": "boejning", "q": "Vi har ___ en dejlig tur.", "o": ["haft", "havt"], "w": "have – havde – haft." },
-        { "a": "boejning", "q": "De ___ hele kagen i går.", "o": ["spiste", "spist"], "w": "Datid: spiste. Med har: har spist." },
-        { "a": "komma", "q": "Vælg sætningen med rigtige kommaer.", "o": ["Hvis du skynder dig, når du bussen.", "Hvis du skynder dig når, du bussen.", "Hvis, du skynder dig når du bussen."], "w": "Ledsætningen står først – komma efter den." },
-        { "a": "komma", "q": "Vælg sætningen med rigtige kommaer.", "o": ["Jeg har en kat, en hund og to fisk.", "Jeg har en kat en hund og to fisk.", "Jeg har, en kat, en hund og to fisk."], "w": "Opremsning: komma mellem leddene, ikke foran 'og'." },
-        { "a": "laaneord", "q": "Hvordan staves ordet? (cirkusartist der kaster med bolde: at ...)", "o": ["jonglere", "sjonglere", "chonglere"], "w": "jonglere – med j." },
-        { "a": "laaneord", "q": "Hvordan staves ordet? (skriver dagbog: en ...)", "o": ["journal", "sjournal", "gournal"], "w": "journal – med j." },
-        { "a": "ordbog", "q": "Hvilket ord står først i ordbogen?", "o": ["ski", "skib", "skjorte"], "w": "Det korteste står først: ski, skib – og b før j." },
-        { "a": "ordbog", "q": "Du vil tjekke 'fødderne'. Hvad slår du op?", "o": ["fod", "fødder", "føde"], "w": "Navneord slås op i ental: en fod." }
-      ]
+     "q": "Du skal huske at ___ dine tænder.",
+     "o": [
+      "børste",
+      "børster"
+     ],
+     "w": "at børste – 'at' foran, ingen r."
+    },
+    {
+     "q": "Hun begynder at ___ sig.",
+     "o": [
+      "kede",
+      "keder"
+     ],
+     "w": "at kede sig – 'at' foran, ingen r."
+    },
+    {
+     "q": "Læreren ___, at vi skal skrive en stil.",
+     "o": [
+      "siger",
+      "sige"
+     ],
+     "w": "læreren siger (læreren spiser) – nutid med r."
+    },
+    {
+     "q": "Kan du ___ mig med opgaven?",
+     "o": [
+      "hjælpe",
+      "hjælper"
+     ],
+     "w": "kan du hjælpe – efter 'kan' uden r."
     }
-  ]
+   ]
+  },
+  {
+   "ext": "dansk-forveksling",
+   "area": "forveksling",
+   "title": "Ord der ligner hinanden",
+   "sort": 2,
+   "intro": "for/får, ad/af, nogen/nogle, ligge/lægge, sin/hans, vil/ville, når/nå – ord der lyder ens, men betyder noget forskelligt.",
+   "items": [
+    {
+     "q": "Hvad ___ vi til aftensmad?",
+     "o": [
+      "får",
+      "for"
+     ],
+     "w": "'får' kommer af at få. 'for' er et lille forholdsord: tak for mad."
+    },
+    {
+     "q": "Tak ___ i dag.",
+     "o": [
+      "for",
+      "får"
+     ],
+     "w": "'tak for' – forholdsordet for."
+    },
+    {
+     "q": "Vi gik ___ stien ned til stranden.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "'ad' bruges om vej og retning: ad stien, ud ad døren."
+    },
+    {
+     "q": "Bogen er skrevet ___ en dansk forfatter.",
+     "o": [
+      "af",
+      "ad"
+     ],
+     "w": "'af' fortæller hvem der gør noget: skrevet af."
+    },
+    {
+     "q": "Er der ___, der vil have kage?",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "'nogen' i spørgsmål og om én person: er der nogen?"
+    },
+    {
+     "q": "Jeg har ___ gode venner i klassen.",
+     "o": [
+      "nogle",
+      "nogen"
+     ],
+     "w": "'nogle' om et vist antal i en almindelig sætning: nogle venner."
+    },
+    {
+     "q": "Bogen ___ på bordet.",
+     "o": [
+      "ligger",
+      "lægger"
+     ],
+     "w": "Ting ligger (står stille). Man lægger noget (en handling)."
+    },
+    {
+     "q": "Jeg ___ telefonen i tasken.",
+     "o": [
+      "lægger",
+      "ligger"
+     ],
+     "w": "Jeg lægger noget et sted – handlingen."
+    },
+    {
+     "q": "Carl tog ___ cykel, ikke Victors.",
+     "o": [
+      "sin",
+      "hans"
+     ],
+     "w": "'sin' når det er grundleddets egen: Carl tog sin (egen) cykel."
+    },
+    {
+     "q": "Victor lånte Carls jakke, fordi ___ egen var våd.",
+     "o": [
+      "hans",
+      "sin"
+     ],
+     "w": "'sin' kan ikke stå i selve grundleddet – her er 'hans egen' grundled."
+    },
+    {
+     "q": "Han ___ gerne have været med i går.",
+     "o": [
+      "ville",
+      "vil"
+     ],
+     "w": "'i går' er datid, så datidsformen ville."
+    },
+    {
+     "q": "Jeg kommer, ___ jeg har tid.",
+     "o": [
+      "når",
+      "nå"
+     ],
+     "w": "'når' = på det tidspunkt. 'nå' = nå bussen, eller 'nå!'."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-sammen",
+   "area": "sammen",
+   "title": "Et eller flere ord",
+   "sort": 3,
+   "intro": "Sammensatte navneord skrives i ét ord – kan du bøje det (grovsmeden), er det ét ord. Faste udtryk som i dag og til sidst skrives i to ord.",
+   "items": [
+    {
+     "q": "Vi spillede på ___.",
+     "o": [
+      "fodboldbanen",
+      "fodbold banen"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "q": "Jeg har fri ___.",
+     "o": [
+      "i dag",
+      "idag"
+     ],
+     "w": "'i dag' skrives altid i to ord, ligesom i morgen og i aften."
+    },
+    {
+     "q": "Vi kom ___ hjem.",
+     "o": [
+      "til sidst",
+      "tilsidst"
+     ],
+     "w": "'til sidst' er to ord."
+    },
+    {
+     "q": "Husk din ___.",
+     "o": [
+      "tandbørste",
+      "tand børste"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "q": "Vi ses ___.",
+     "o": [
+      "i morgen",
+      "imorgen"
+     ],
+     "w": "'i morgen' er to ord."
+    },
+    {
+     "q": "Træerne taber bladene om ___.",
+     "o": [
+      "efteråret",
+      "efter året"
+     ],
+     "w": "Årstiden efterår er ét ord."
+    },
+    {
+     "q": "Lyden kom ___.",
+     "o": [
+      "udefra",
+      "ude fra"
+     ],
+     "w": "'udefra' er ét ord."
+    },
+    {
+     "q": "Du kan ___ læse en bog.",
+     "o": [
+      "for eksempel",
+      "foreksempel"
+     ],
+     "w": "'for eksempel' er to ord (fx)."
+    },
+    {
+     "q": "Hun glemte sin ___.",
+     "o": [
+      "mobiltelefon",
+      "mobil telefon"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "q": "Jeg havde læst bogen ___.",
+     "o": [
+      "i forvejen",
+      "iforvejen"
+     ],
+     "w": "'i forvejen' er to ord."
+    },
+    {
+     "q": "Jeg forstår det ___ ikke.",
+     "o": [
+      "overhovedet",
+      "over hovedet"
+     ],
+     "w": "'overhovedet' (= slet) er ét ord. 'over hovedet' er over ens hoved."
+    },
+    {
+     "q": "Han arbejder som ___ på værkstedet.",
+     "o": [
+      "grovsmed",
+      "grov smed"
+     ],
+     "w": "En grovsmed er et fag – ét ord. En grov smed er en smed, der er grov."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-boejning",
+   "area": "boejning",
+   "title": "Rigtig form",
+   "sort": 4,
+   "intro": "Bøjning af udsagnsord og navneord – især de uregelmæssige. Slå op i Retskrivningsordbogen, hvis du er i tvivl.",
+   "items": [
+    {
+     "q": "I går ___ vi op med at spille.",
+     "o": [
+      "holdt",
+      "holdte"
+     ],
+     "w": "holde – holdt – holdt. 'holdte' findes ikke."
+    },
+    {
+     "q": "Hun ___ nøglerne under sofaen.",
+     "o": [
+      "fandt",
+      "fant"
+     ],
+     "w": "finde – fandt – fundet."
+    },
+    {
+     "q": "Vi har ___ hele dagen.",
+     "o": [
+      "arbejdet",
+      "arbejdt"
+     ],
+     "w": "arbejde – arbejdede – arbejdet."
+    },
+    {
+     "q": "Børnene kom ___ ind ad døren.",
+     "o": [
+      "grinende",
+      "grinene"
+     ],
+     "w": "-ende ved udsagnsord (grine → grinende). -ene er flertal bestemt: børnene."
+    },
+    {
+     "q": "Alle ___ var med på turen.",
+     "o": [
+      "eleverne",
+      "elevene"
+     ],
+     "w": "en elev – elever – eleverne."
+    },
+    {
+     "q": "Bilen er ___ til værkstedet.",
+     "o": [
+      "kørt",
+      "kørte"
+     ],
+     "w": "Efter 'er/har' kommer kort tillægsform: kørt."
+    },
+    {
+     "q": "Han ___ ingenting i går.",
+     "o": [
+      "sagde",
+      "sagt"
+     ],
+     "w": "Datid: sagde. 'sagt' bruges efter har: har sagt."
+    },
+    {
+     "q": "Jeg har ___ bogen færdig.",
+     "o": [
+      "læst",
+      "læste"
+     ],
+     "w": "Efter 'har' kommer tillægsform: har læst."
+    },
+    {
+     "q": "Hun ___ sine forældre i weekenden.",
+     "o": [
+      "besøgte",
+      "besøgt"
+     ],
+     "w": "Datid: besøgte. Med har: har besøgt."
+    },
+    {
+     "q": "Der er mange ___ i byen.",
+     "o": [
+      "museer",
+      "museumer"
+     ],
+     "w": "et museum – museer – museerne."
+    },
+    {
+     "q": "Jeg har to ___.",
+     "o": [
+      "computere",
+      "computers"
+     ],
+     "w": "Dansk flertal: computere (ikke engelsk -s)."
+    },
+    {
+     "q": "De ___ hele vejen hjem.",
+     "o": [
+      "løb",
+      "løbte"
+     ],
+     "w": "løbe – løb – løbet."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-komma",
+   "area": "komma",
+   "title": "Komma",
+   "sort": 5,
+   "intro": "Komma mellem to helsætninger (også foran og/men/for, når der kommer et nyt grundled). Komma efter en ledsætning, der står først. Komma i opremsninger.",
+   "items": [
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Da vi kom hjem, var maden klar.",
+      "Da vi kom, hjem var maden klar.",
+      "Da vi kom hjem var maden klar."
+     ],
+     "w": "'Da vi kom hjem' er en ledsætning, der står først – komma efter den."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Jeg ville gerne med, men jeg var syg.",
+      "Jeg ville gerne med men, jeg var syg.",
+      "Jeg ville gerne med men jeg var syg."
+     ],
+     "w": "To helsætninger bundet sammen af 'men' – komma foran men."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Vi købte æbler, pærer og bananer.",
+      "Vi købte æbler pærer og bananer.",
+      "Vi købte, æbler, pærer og bananer."
+     ],
+     "w": "Opremsning: komma mellem leddene, men ikke foran 'og'."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hvis det regner, bliver vi inde.",
+      "Hvis det regner bliver, vi inde.",
+      "Hvis, det regner bliver vi inde."
+     ],
+     "w": "Ledsætningen 'Hvis det regner' står først – komma efter."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hun løb hurtigt, og hun vandt løbet.",
+      "Hun løb hurtigt og, hun vandt løbet.",
+      "Hun løb, hurtigt og hun vandt løbet."
+     ],
+     "w": "To helsætninger med hvert sit grundled (hun ... hun) – komma foran og."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hun løb hurtigt og vandt løbet.",
+      "Hun løb hurtigt, og vandt løbet."
+     ],
+     "w": "Samme grundled deles (hun løb og vandt) – intet komma."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Fordi bussen var forsinket, kom vi for sent.",
+      "Fordi bussen var forsinket kom, vi for sent.",
+      "Fordi, bussen var forsinket kom vi for sent."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Når klokken ringer, går vi ind.",
+      "Når klokken ringer går, vi ind.",
+      "Når, klokken ringer går vi ind."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Han spiller fodbold, håndbold og badminton.",
+      "Han spiller fodbold håndbold og badminton.",
+      "Han spiller fodbold, håndbold, og badminton."
+     ],
+     "w": "Opremsning: komma mellem leddene, ikke foran 'og'."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Jeg kan ikke komme i dag, for jeg skal til tandlæge.",
+      "Jeg kan ikke komme i dag for, jeg skal til tandlæge.",
+      "Jeg kan ikke komme i dag for jeg skal til tandlæge."
+     ],
+     "w": "To helsætninger bundet sammen af 'for' – komma foran for."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Selvom det var koldt, badede vi.",
+      "Selvom det var koldt badede, vi.",
+      "Selvom, det var koldt badede vi."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Mor laver mad, og far dækker bord.",
+      "Mor laver mad og, far dækker bord.",
+      "Mor laver, mad og far dækker bord."
+     ],
+     "w": "To helsætninger med hvert sit grundled – komma foran og."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-laaneord",
+   "area": "laaneord",
+   "title": "Låneord",
+   "sort": 6,
+   "intro": "Mange ord fra fransk og engelsk starter med en sj-lyd, men staves med ch, g eller j.",
+   "items": [
+    {
+     "q": "Hvordan staves ordet? (Han kører taxa og er ...)",
+     "o": [
+      "chauffør",
+      "sjåfør",
+      "chaufør"
+     ],
+     "w": "chauffør – fra fransk, med ch og ff."
+    },
+    {
+     "q": "Hvordan staves ordet? (en plade ...)",
+     "o": [
+      "chokolade",
+      "sjokolade",
+      "chocolade"
+     ],
+     "w": "chokolade – ch og k."
+    },
+    {
+     "q": "Hvordan staves ordet? (skriver i avisen)",
+     "o": [
+      "journalist",
+      "sjournalist",
+      "gournalist"
+     ],
+     "w": "journalist – med j."
+    },
+    {
+     "q": "Hvordan staves ordet? (krimi er en ...)",
+     "o": [
+      "genre",
+      "sjanger",
+      "jenre"
+     ],
+     "w": "genre – med g."
+    },
+    {
+     "q": "Hvordan staves ordet? (lederen i køkkenet)",
+     "o": [
+      "chef",
+      "sjef",
+      "chéf"
+     ],
+     "w": "chef – med ch."
+    },
+    {
+     "q": "Hvordan staves ordet? (at være misundelig: ...)",
+     "o": [
+      "jalousi",
+      "chalousi",
+      "galousi"
+     ],
+     "w": "jalousi – med j."
+    },
+    {
+     "q": "Hvordan staves ordet? (Einstein var et ...)",
+     "o": [
+      "geni",
+      "jeni",
+      "cheni"
+     ],
+     "w": "geni – med g."
+    },
+    {
+     "q": "Hvordan staves ordet? (hun har ...)",
+     "o": [
+      "charme",
+      "sjarme",
+      "jarme"
+     ],
+     "w": "charme – med ch."
+    },
+    {
+     "q": "Hvordan staves ordet? (bilen står i ...)",
+     "o": [
+      "garage",
+      "garasje",
+      "garache"
+     ],
+     "w": "garage – sj-lyden til sidst staves med g."
+    },
+    {
+     "q": "Hvordan staves ordet? (dessert der dirrer)",
+     "o": [
+      "gelé",
+      "jelé",
+      "chelé"
+     ],
+     "w": "gelé – med g."
+    },
+    {
+     "q": "Hvordan staves ordet? (en svamp på pizzaen)",
+     "o": [
+      "champignon",
+      "sjampinjon",
+      "champinjon"
+     ],
+     "w": "champignon – ch og gn."
+    },
+    {
+     "q": "Hvordan staves ordet? (det var rigtig ...)",
+     "o": [
+      "sjov",
+      "chov",
+      "jov"
+     ],
+     "w": "sjov er et dansk ord – her staves sj-lyden sj."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-ordbog",
+   "area": "ordbog",
+   "title": "Ordbog og alfabet",
+   "sort": 7,
+   "intro": "I ordbogen står ordene i alfabetisk orden, og æ, ø, å kommer sidst. Du slår op under grundformen: at-formen for udsagnsord, ental for navneord.",
+   "items": [
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "bade",
+      "bage",
+      "bane"
+     ],
+     "w": "ba-d kommer før ba-g og ba-n."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "skole",
+      "skov",
+      "skål"
+     ],
+     "w": "sko-l før sko-v. å kommer helt til sidst."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "ære",
+      "øre",
+      "åre"
+     ],
+     "w": "Rækkefølgen er æ, ø, å."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "hul",
+      "hund",
+      "hus"
+     ],
+     "w": "hu-l før hu-n før hu-s."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "yoghurt",
+      "zebra",
+      "æble"
+     ],
+     "w": "y kommer før z, og æ kommer efter z."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "kaste",
+      "kat",
+      "katte"
+     ],
+     "w": "ka-s kommer før ka-t."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "leg",
+      "lege",
+      "lejr"
+     ],
+     "w": "Det korteste ord står først, når begyndelsen er ens: leg før lege."
+    },
+    {
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "mel",
+      "mus",
+      "mælk"
+     ],
+     "w": "e før u, og æ kommer sidst."
+    },
+    {
+     "q": "Du vil tjekke 'skrev'. Hvad slår du op?",
+     "o": [
+      "skrive",
+      "skrev",
+      "skreven"
+     ],
+     "w": "Udsagnsord slås op i at-formen: at skrive."
+    },
+    {
+     "q": "Du vil tjekke 'børnene'. Hvad slår du op?",
+     "o": [
+      "barn",
+      "børn",
+      "børne"
+     ],
+     "w": "Navneord slås op i ental: et barn."
+    },
+    {
+     "q": "Du vil tjekke 'største'. Hvad slår du op?",
+     "o": [
+      "stor",
+      "størst",
+      "større"
+     ],
+     "w": "Tillægsord slås op i grundformen: stor."
+    },
+    {
+     "q": "Du vil tjekke 'gik'. Hvad slår du op?",
+     "o": [
+      "gå",
+      "gik",
+      "gået"
+     ],
+     "w": "at gå – gik – gået."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-tjek-a",
+   "area": "tjek",
+   "kind": "practice",
+   "title": "Let tjek A",
+   "sort": 20,
+   "intro": "Et tjek med to opgaver fra hvert område. Tag det uden hjælp – det viser, hvor du står. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
+   "items": [
+    {
+     "a": "nutids-r",
+     "q": "Han ___ altid sin madpakke.",
+     "o": [
+      "glemmer",
+      "glemme"
+     ],
+     "w": "han glemmer – nutid med r."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Husk at ___ døren.",
+     "o": [
+      "låse",
+      "låser"
+     ],
+     "w": "at låse – ingen r."
+    },
+    {
+     "a": "forveksling",
+     "q": "Jeg ___ en ny cykel til jul.",
+     "o": [
+      "får",
+      "for"
+     ],
+     "w": "får – af at få."
+    },
+    {
+     "a": "forveksling",
+     "q": "Hun kiggede ud ___ vinduet.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "ud ad vinduet – retning."
+    },
+    {
+     "a": "sammen",
+     "q": "Vi ses ___.",
+     "o": [
+      "i aften",
+      "iaften"
+     ],
+     "w": "i aften – to ord."
+    },
+    {
+     "a": "sammen",
+     "q": "Han glemte sin ___.",
+     "o": [
+      "skoletaske",
+      "skole taske"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "a": "boejning",
+     "q": "Vi ___ hjem fra stranden i går.",
+     "o": [
+      "cyklede",
+      "cyklet"
+     ],
+     "w": "Datid: cyklede. Med har: har cyklet."
+    },
+    {
+     "a": "boejning",
+     "q": "Kaffen er ___.",
+     "o": [
+      "drukket",
+      "drakt"
+     ],
+     "w": "drikke – drak – drukket."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Efter at vi havde spist, gik vi en tur.",
+      "Efter at vi havde spist gik, vi en tur.",
+      "Efter at vi havde, spist gik vi en tur."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Jeg ringede, men ingen svarede.",
+      "Jeg ringede men, ingen svarede.",
+      "Jeg ringede men ingen svarede."
+     ],
+     "w": "To helsætninger med 'men' – komma foran men."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet? (hun er lidt ...)",
+     "o": [
+      "genert",
+      "sjenert",
+      "chenert"
+     ],
+     "w": "genert – med g."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet? (en god ...)",
+     "o": [
+      "chance",
+      "sjance",
+      "jance"
+     ],
+     "w": "chance – med ch."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "fem",
+      "fly",
+      "får"
+     ],
+     "w": "e før l, og å kommer sidst."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'fløj'. Hvad slår du op?",
+     "o": [
+      "flyve",
+      "fløj",
+      "flyver"
+     ],
+     "w": "at flyve – fløj – fløjet."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-tjek-b",
+   "area": "tjek",
+   "kind": "practice",
+   "title": "Let tjek B",
+   "sort": 21,
+   "intro": "Et tjek med to opgaver fra hvert område. Tag det uden hjælp – det viser, hvor du står. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
+   "items": [
+    {
+     "a": "nutids-r",
+     "q": "Hun ___ på bussen hver morgen.",
+     "o": [
+      "venter",
+      "vente"
+     ],
+     "w": "hun venter – nutid med r."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Det er sjovt at ___ tegneserier.",
+     "o": [
+      "læse",
+      "læser"
+     ],
+     "w": "at læse – ingen r."
+    },
+    {
+     "a": "forveksling",
+     "q": "Der var ikke ___ hjemme.",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "'ikke nogen' – nogen i nægtende sætninger."
+    },
+    {
+     "a": "forveksling",
+     "q": "Katten ___ i solen.",
+     "o": [
+      "ligger",
+      "lægger"
+     ],
+     "w": "Katten ligger – den gør ikke noget ved noget."
+    },
+    {
+     "a": "sammen",
+     "q": "Vi tager hjem ___.",
+     "o": [
+      "bagefter",
+      "bag efter"
+     ],
+     "w": "bagefter (= senere) – ét ord."
+    },
+    {
+     "a": "sammen",
+     "q": "Husk din ___.",
+     "o": [
+      "cykelhjelm",
+      "cykel hjelm"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "a": "boejning",
+     "q": "Vi har ___ en dejlig tur.",
+     "o": [
+      "haft",
+      "havt"
+     ],
+     "w": "have – havde – haft."
+    },
+    {
+     "a": "boejning",
+     "q": "De ___ hele kagen i går.",
+     "o": [
+      "spiste",
+      "spist"
+     ],
+     "w": "Datid: spiste. Med har: har spist."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hvis du skynder dig, når du bussen.",
+      "Hvis du skynder dig når, du bussen.",
+      "Hvis, du skynder dig når du bussen."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Jeg har en kat, en hund og to fisk.",
+      "Jeg har en kat en hund og to fisk.",
+      "Jeg har, en kat, en hund og to fisk."
+     ],
+     "w": "Opremsning: komma mellem leddene, ikke foran 'og'."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet? (cirkusartist der kaster med bolde: at ...)",
+     "o": [
+      "jonglere",
+      "sjonglere",
+      "chonglere"
+     ],
+     "w": "jonglere – med j."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet? (skriver dagbog: en ...)",
+     "o": [
+      "journal",
+      "sjournal",
+      "gournal"
+     ],
+     "w": "journal – med j."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "ski",
+      "skib",
+      "skjorte"
+     ],
+     "w": "Det korteste står først: ski, skib – og b før j."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'fødderne'. Hvad slår du op?",
+     "o": [
+      "fod",
+      "fødder",
+      "føde"
+     ],
+     "w": "Navneord slås op i ental: en fod."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-tjek2-a",
+   "area": "tjek",
+   "kind": "check",
+   "title": "Tjek A",
+   "sort": 10,
+   "intro": "28 opgaver – fire fra hvert område og lidt sværere end øvelserne, ligesom til prøven. Tag det uden hjælp. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
+   "items": [
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han spørger, om vi vil høre musik.",
+      "Han spørge, om vi vil høre musik.",
+      "Han spørger, om vi vil hører musik."
+     ],
+     "w": "spørger (han spørger) – men 'vil høre' uden r efter vil."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Det er svært at lære, når man ikke hører efter.",
+      "Det er svært at lærer, når man ikke hører efter.",
+      "Det er svært at lære, når man ikke høre efter."
+     ],
+     "w": "at lære (at foran) – man hører (man spiser)."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Min lærer ___ altid, om vi har husket at ___ lektier.",
+     "o": [
+      "spørger … lave",
+      "spørge … laver",
+      "spørger … laver"
+     ],
+     "w": "læreren spørger – at lave (at foran, ingen r)."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Hun bliver ved med at øve, fordi hun gerne vil blive bedre.",
+      "Hun blive ved med at øve, fordi hun gerne vil blive bedre.",
+      "Hun bliver ved med at øve, fordi hun gerne vil bliver bedre."
+     ],
+     "w": "hun bliver – vil blive (uden r efter vil)."
+    },
+    {
+     "a": "forveksling",
+     "q": "Han gjorde grin ___ sin bror.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "Man griner ad og gør grin ad nogen."
+    },
+    {
+     "a": "forveksling",
+     "q": "I går ___ han sig tidligt.",
+     "o": [
+      "lagde",
+      "lå"
+     ],
+     "w": "at lægge sig – lagde sig. 'lå' er datid af ligge."
+    },
+    {
+     "a": "forveksling",
+     "q": "Bogen havde ___ på bordet hele dagen.",
+     "o": [
+      "ligget",
+      "lagt"
+     ],
+     "w": "at ligge – lå – har ligget. 'lagt' er af lægge."
+    },
+    {
+     "a": "forveksling",
+     "q": "Der var ikke ___ af dem, der kunne svare.",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "Efter 'ikke' bruges nogen."
+    },
+    {
+     "a": "sammen",
+     "q": "Vi skal ses ___.",
+     "o": [
+      "i overmorgen",
+      "iovermorgen"
+     ],
+     "w": "i overmorgen – to ord, ligesom i morgen."
+    },
+    {
+     "a": "sammen",
+     "q": "Hun bor ___ byen.",
+     "o": [
+      "uden for",
+      "udenfor"
+     ],
+     "w": "uden for + et sted (uden for byen) er to ord. 'udenfor' står alene: Han står udenfor."
+    },
+    {
+     "a": "sammen",
+     "q": "Vi så en ___ i fjernsynet.",
+     "o": [
+      "fodboldlandskamp",
+      "fodbold landskamp",
+      "fodbold-landskamp"
+     ],
+     "w": "Sammensat navneord – ét ord, uden bindestreg."
+    },
+    {
+     "a": "sammen",
+     "q": "Jeg kommer ___.",
+     "o": [
+      "om lidt",
+      "omlidt"
+     ],
+     "w": "om lidt – to ord."
+    },
+    {
+     "a": "boejning",
+     "q": "Hun ___ sig over gaven.",
+     "o": [
+      "glædede",
+      "glæde",
+      "glædet"
+     ],
+     "w": "at glæde – glædede – har glædet."
+    },
+    {
+     "a": "boejning",
+     "q": "De ___ bolden over hegnet.",
+     "o": [
+      "sparkede",
+      "sparkde",
+      "sparket"
+     ],
+     "w": "at sparke – sparkede – har sparket."
+    },
+    {
+     "a": "boejning",
+     "q": "Vandet er ___ til is.",
+     "o": [
+      "frosset",
+      "frøs",
+      "fryst"
+     ],
+     "w": "at fryse – frøs – er frosset."
+    },
+    {
+     "a": "boejning",
+     "q": "Mange ___ var lukkede i julen.",
+     "o": [
+      "butikker",
+      "butiker",
+      "butikkere"
+     ],
+     "w": "en butik – butikker (dobbelt k i flertal)."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Selvom han var træt, ville han ikke i seng.",
+      "Selvom han var træt ville han, ikke i seng.",
+      "Selvom han var træt ville han ikke i seng."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Vi kan tage bussen, eller vi kan cykle.",
+      "Vi kan tage bussen eller, vi kan cykle.",
+      "Vi kan tage bussen eller vi kan cykle."
+     ],
+     "w": "To helsætninger med 'eller' – komma foran eller."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Han løb ud af døren og glemte sin jakke.",
+      "Han løb ud af døren, og glemte sin jakke."
+     ],
+     "w": "Samme grundled (han løb og glemte) – intet komma."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Mens vi ventede på bussen, begyndte det at regne.",
+      "Mens vi ventede, på bussen begyndte det at regne.",
+      "Mens vi ventede på bussen begyndte, det at regne."
+     ],
+     "w": "Hele ledsætningen 'Mens vi ventede på bussen' står først – komma efter den."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "restaurant",
+      "restaurang",
+      "restorant"
+     ],
+     "w": "restaurant – fra fransk."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "interesse",
+      "intresse",
+      "interrese"
+     ],
+     "w": "interesse – i-n-t-e-r-e-s-s-e."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "dessert",
+      "dessært",
+      "desert"
+     ],
+     "w": "dessert – dobbelt s."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "computer",
+      "komputer",
+      "computor"
+     ],
+     "w": "computer – engelsk stavning."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "avis",
+      "avle",
+      "avocado"
+     ],
+     "w": "av-i før av-l før av-o."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "sæl",
+      "sø",
+      "så"
+     ],
+     "w": "Rækkefølgen er æ, ø, å."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'frøs'. Hvad slår du op?",
+     "o": [
+      "fryse",
+      "frøs",
+      "frosset"
+     ],
+     "w": "at fryse – frøs – frosset."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'lagde'. Hvad slår du op?",
+     "o": [
+      "lægge",
+      "ligge",
+      "lagt"
+     ],
+     "w": "at lægge – lagde – lagt."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-tjek2-b",
+   "area": "tjek",
+   "kind": "check",
+   "title": "Tjek B",
+   "sort": 11,
+   "intro": "28 opgaver – fire fra hvert område og lidt sværere end øvelserne, ligesom til prøven. Tag det uden hjælp. Tjek A og B skiftes, så du ikke lærer svarene udenad.",
+   "items": [
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Hun fortæller, at hun gerne vil lære at svømme.",
+      "Hun fortælle, at hun gerne vil lære at svømme.",
+      "Hun fortæller, at hun gerne vil lærer at svømme."
+     ],
+     "w": "hun fortæller – vil lære (uden r efter vil)."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Kan du hjælpe mig, når jeg skal flytte?",
+      "Kan du hjælper mig, når jeg skal flytte?",
+      "Kan du hjælpe mig, når jeg skal flytter?"
+     ],
+     "w": "Efter kan og skal: navnemåde uden r."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han prøver at forstå, hvad læreren mener.",
+      "Han prøve at forstå, hvad læreren mener.",
+      "Han prøver at forstår, hvad læreren mener."
+     ],
+     "w": "han prøver – at forstå – læreren mener."
+    },
+    {
+     "a": "nutids-r",
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Vi bliver nødt til at gå nu.",
+      "Vi blive nødt til at gå nu.",
+      "Vi bliver nødt til at går nu."
+     ],
+     "w": "vi bliver – at gå."
+    },
+    {
+     "a": "forveksling",
+     "q": "Han klatrede op ___ stigen.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "op ad, ned ad – om retning."
+    },
+    {
+     "a": "forveksling",
+     "q": "Hun var træt ___ at vente.",
+     "o": [
+      "af",
+      "ad"
+     ],
+     "w": "træt af noget."
+    },
+    {
+     "a": "forveksling",
+     "q": "Jeg ___ bøgerne på plads i går.",
+     "o": [
+      "lagde",
+      "lå"
+     ],
+     "w": "at lægge noget – lagde."
+    },
+    {
+     "a": "forveksling",
+     "q": "Har du ___ spørgsmål?",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "I spørgsmål bruges nogen."
+    },
+    {
+     "a": "sammen",
+     "q": "Vi mødes ___.",
+     "o": [
+      "i eftermiddag",
+      "ieftermiddag"
+     ],
+     "w": "i eftermiddag – to ord."
+    },
+    {
+     "a": "sammen",
+     "q": "Katten sad ___ døren.",
+     "o": [
+      "uden for",
+      "udenfor"
+     ],
+     "w": "uden for + et sted er to ord."
+    },
+    {
+     "a": "sammen",
+     "q": "Hun købte en ny ___.",
+     "o": [
+      "vinterjakke",
+      "vinter jakke",
+      "vinter-jakke"
+     ],
+     "w": "Sammensat navneord – ét ord."
+    },
+    {
+     "a": "sammen",
+     "q": "Det skete ___.",
+     "o": [
+      "for nylig",
+      "fornylig"
+     ],
+     "w": "for nylig – to ord."
+    },
+    {
+     "a": "boejning",
+     "q": "Isen er ___ i solen.",
+     "o": [
+      "smeltet",
+      "smeltede",
+      "smelt"
+     ],
+     "w": "at smelte – smeltede – er smeltet."
+    },
+    {
+     "a": "boejning",
+     "q": "Han har ___ sin arm.",
+     "o": [
+      "brækket",
+      "brokket",
+      "brækt"
+     ],
+     "w": "at brække – brækkede – har brækket."
+    },
+    {
+     "a": "boejning",
+     "q": "De ___ i timevis i går.",
+     "o": [
+      "snakkede",
+      "snakkde",
+      "snakket"
+     ],
+     "w": "at snakke – snakkede – har snakket."
+    },
+    {
+     "a": "boejning",
+     "q": "Der står to ___ i haven.",
+     "o": [
+      "træer",
+      "træ'er",
+      "træere"
+     ],
+     "w": "et træ – træer."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hvis du har tid, kan du hjælpe mig.",
+      "Hvis du har tid kan, du hjælpe mig.",
+      "Hvis du har tid kan du hjælpe mig."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Hun spiller klaver, og han spiller guitar.",
+      "Hun spiller klaver og, han spiller guitar.",
+      "Hun spiller klaver og han spiller guitar."
+     ],
+     "w": "To helsætninger med hvert sit grundled – komma foran og."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Han tog jakken på og gik ud.",
+      "Han tog jakken på, og gik ud."
+     ],
+     "w": "Samme grundled – intet komma."
+    },
+    {
+     "a": "komma",
+     "q": "Vælg sætningen med rigtige kommaer.",
+     "o": [
+      "Da filmen var slut, gik vi hjem.",
+      "Da filmen var slut gik, vi hjem.",
+      "Da filmen, var slut gik vi hjem."
+     ],
+     "w": "Ledsætningen står først – komma efter den."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "toilet",
+      "toillet",
+      "toilette"
+     ],
+     "w": "toilet – fra fransk."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "portion",
+      "porsjon",
+      "portsion"
+     ],
+     "w": "portion – med -tion."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "succes",
+      "sukces",
+      "success"
+     ],
+     "w": "succes – dansk stavning med ét s til sidst."
+    },
+    {
+     "a": "laaneord",
+     "q": "Hvordan staves ordet?",
+     "o": [
+      "weekend",
+      "weekent",
+      "wikend"
+     ],
+     "w": "weekend – engelsk stavning."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "kode",
+      "kogt",
+      "kok"
+     ],
+     "w": "ko-d før ko-g før ko-k."
+    },
+    {
+     "a": "ordbog",
+     "q": "Hvilket ord står først i ordbogen?",
+     "o": [
+      "æg",
+      "øl",
+      "år"
+     ],
+     "w": "Rækkefølgen er æ, ø, å."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'brækket'. Hvad slår du op?",
+     "o": [
+      "brække",
+      "brækket",
+      "brak"
+     ],
+     "w": "Udsagnsord slås op i at-formen: at brække."
+    },
+    {
+     "a": "ordbog",
+     "q": "Du vil tjekke 'lå'. Hvad slår du op?",
+     "o": [
+      "ligge",
+      "lægge",
+      "lå"
+     ],
+     "w": "at ligge – lå – ligget."
+    }
+   ]
+  }
+ ]
 }
