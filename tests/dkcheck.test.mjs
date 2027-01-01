@@ -26,3 +26,10 @@ test('free text is lined up against the whole dictation, and own words are flagg
   assert.equal(ok.paraphrase, false);
   assert.equal(ok.counts.komma, 2);
 });
+
+test('the optional comma before at/hvis/… is not a mistake either way', () => {
+  const F = ['Far siger, at vi skal huske tøj.'];
+  assert.deepEqual(checkDiktat(F, '1. Far siger at vi skal huske tøj.').counts, {});
+  assert.deepEqual(checkDiktat(['Jeg ved at han kommer.'], '1. Jeg ved, at han kommer.').counts, {});
+  assert.deepEqual(checkDiktat(['Vi spiste, og bagefter gik vi.'], '1. Vi spiste og bagefter gik vi.').counts, { komma: 1 });
+});

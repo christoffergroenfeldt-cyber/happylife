@@ -82,6 +82,9 @@ function align(A, B) {
   return ops;
 }
 
+const START = new Set(['at', 'som', 'hvad', 'hvem', 'hvor', 'hvilken', 'hvilket', 'hvilke', 'hvis', 'hvorfor', 'hvordan', 'hvornår',
+  'om', 'når', 'fordi', 'da', 'mens', 'selvom', 'før', 'indtil']);
+
 export function checkDiktat(sentences, written) {
   const lines = (written || '').split('\n').map((l) => l.match(/^\s*(\d+)[.)]\s*(.*)$/)).filter(Boolean);
   let ops;
@@ -92,6 +95,14 @@ export function checkDiktat(sentences, written) {
     const clean = (written || '').replace(/^\s*\d+[.)]\s*/gm, '');
     ops = align(sentences.flatMap((sent, s) => tokens(sent).map((t) => ({ t, s }))), tokens(clean));
   }
+  // The comma in front of a subordinate clause (startkomma: ", at …", ", hvis …") is optional
+  // in Danish, so leaving it out – or putting it in – is not a mistake
+  const word = (o) => (o.right ?? o.wrote ?? '').toLowerCase();
+  ops = ops.filter((o, k) => {
+    if (!((o.kind === 'miss' && o.right === ',') || (o.kind === 'extra' && o.wrote === ','))) return true;
+    const next = ops.slice(k + 1).find((x) => !isPunct(x.right ?? x.wrote ?? ''));
+    return !(next && START.has(word(next)));
+  });
   const counts = {};
   ops.forEach((o) => { if (o.cat) counts[o.cat] = (counts[o.cat] || 0) + 1; });
   const wordsOps = ops.filter((o) => o.kind !== 'extra' && !isPunct(o.right));
