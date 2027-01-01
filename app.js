@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '66'; // keep in step with CACHE in sw.js
+const APP_VERSION = '67'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -745,7 +745,7 @@ function viewToday() {
   const mine = isToday ? myTasksToday() : [];
   const open = mine.filter((x) => !x.st.done);
   const nDoneMine = mine.length - open.length;
-  const tasksBlock = isToday ? `<div class="mytasks-head"><h2>✅ ${esc(t('myToday'))}</h2>
+  const tasksBlock = isToday ? `<div class="mytasks-head"><h2>📋 ${esc(t('myToday'))}</h2>
       ${mine.length ? `<span class="chip ${open.length ? '' : 'yes'}">${nDoneMine}/${mine.length}</span>` : ''}</div>
     ${open.length ? `<div class="list cols">${open.map(({ task, st }) => myTaskRow(task, st)).join('')}</div>`
       : `<p class="${mine.length ? 'allgood' : 'empty'}">${esc(t(mine.length ? 'dn.allDone' : 'pk.noneMine'))}</p>`}
@@ -1300,7 +1300,7 @@ function taskRow(task, st, opts = {}) {
 // I dag = what I picked or was given; the circle there marks it DONE.
 // Planlæg = parents set up tasks, plans, rooms and chore types.
 
-const taskIcon = (task) => (isHouse(task) ? choreIcon(byId(S.chores, task.chore_id)?.name || task.title) : '✅');
+const taskIcon = (task) => (isHouse(task) ? choreIcon(byId(S.chores, task.chore_id)?.name || task.title) : '📋');
 const whereOf = (task) => { const p = byId(S.places, task.place_id); return p && !p.daily ? p.name : ''; };
 const lastLine = (task) => { const ld = lastDone(task); return ld ? `${lastAgo(ld)} (${memberName(ld.done_by)})` : t('house.never'); };
 
@@ -1431,7 +1431,7 @@ function viewTasks() {
 // Hjem: who does what today (family tasks that are taken, given or done)
 function familyTodaySection() {
   const rows = S.tasks.map((task) => ({ task, st: taskState(task) }))
-    .filter(({ st }) => st.active && !st.done && (st.takers.length || st.doneRows.length || st.kind === 'assigned'));
+    .filter(({ task, st }) => st.active && !st.done && !isSchoolTask(task) && (st.takers.length || st.doneRows.length || st.kind === 'assigned'));
   const free = S.tasks.map((task) => taskState(task)).filter((st) => st.active && st.kind === 'open' && !st.done && !st.full).length;
   if (!rows.length && !free) return '';
   const people = (task, st) => {
@@ -2453,7 +2453,7 @@ function eventRow(ev, st) {
     <div class="row event" data-act="editEvent" data-id="${ev.id}">
       <div class="lead big">${eventIcon(ev.type)}</div>
       <div class="body"><div class="ttl">${esc(ev.title)}${years}</div>
-        <div class="meta">${esc(range)}${when ? ` · <strong>${esc(when)}</strong>` : ''}${ev.imported ? ` · ${evCalIds(ev).map((c) => calDot(c)).join('')}` : ''}${nTasks ? ` · ✅ ${esc(t('nTasks', nTasks))}` : ''}</div></div>
+        <div class="meta">${esc(range)}${when ? ` · <strong>${esc(when)}</strong>` : ''}${ev.imported ? ` · ${evCalIds(ev).map((c) => calDot(c)).join('')}` : ''}${nTasks ? ` · 📋 ${esc(t('nTasks', nTasks))}` : ''}</div></div>
     </div>`;
 }
 
@@ -2566,7 +2566,7 @@ function findRow({ x, d }) {
   const meta = [calName(x.calendar_id), when].filter(Boolean).map(esc).join(' · ');
   let acts;
   if (x.status === 'followed' && ev) {
-    acts = `<button class="small" data-act="editEvent" data-id="${ev.id}">✅ ${nTasks ? esc(t('nTasks', nTasks)) : t('addTasks')}</button>`;
+    acts = `<button class="small" data-act="editEvent" data-id="${ev.id}">📋 ${nTasks ? esc(t('nTasks', nTasks)) : t('addTasks')}</button>`;
   } else if (x.status === 'hidden') {
     acts = `<button class="small" data-act="inbox" data-id="${x.id}|new">${t('unhide')}</button>`;
   } else {
@@ -2683,7 +2683,7 @@ function eventTasksSection(ev) {
   const list = S.tasks.filter((x) => x.event_id === ev.id);
   const sugg = (EVENT_TASKS[getLang()] || EVENT_TASKS.da)[ev.type] || [];
   return `
-    <fieldset class="ev-tasks"><legend>✅ ${t('eventTasks')}</legend>
+    <fieldset class="ev-tasks"><legend>📋 ${t('eventTasks')}</legend>
       ${list.length ? `<div class="list">${list.map((x) => `
         <button type="button" class="ev-task" data-act="editTask" data-id="${x.id}">
           <span class="ttl">${esc(x.title)}</span>
