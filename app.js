@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '71'; // keep in step with CACHE in sw.js
+const APP_VERSION = '72'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -1492,7 +1492,7 @@ function taskText(x) {
   const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
   return esc(x.trim())
     // "• Stumme bogstaver: https://…" → the name is the link
-    .replace(/(^|\n)• ([^:\n]+): (https?:\/\/[^\s<]+)/g, (m, nl, name, url) => `${nl}• ${ext(url, name)}`)
+    .replace(/(^|\n|→ )(• )?([^:\n→]+): (https?:\/\/[^\s<]+)/g, (m, pre, dot, name, url) => `${pre}${dot || ''}${ext(url, name)}`)
     // "Grammatip (https://…)" → a link named Grammatip
     .replace(/([A-ZÆØÅ][\wæøåÆØÅ' ]+) \((https?:\/\/[^\s<)]+)\)/g, (m, name, url) => ext(url, name))
     // any other bare address
