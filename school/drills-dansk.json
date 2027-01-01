@@ -1821,7 +1821,7 @@
    "ext": "dansk-udsagnsord",
    "area": "boejning",
    "title": "Udsagnsord: former",
-   "sort": 9,
+   "sort": 15,
    "intro": "Et udsagnsord har fire former: at spise – spiser – spiste – har spist. I ordbogen slår du op under at-formen.",
    "items": [
     {
@@ -1950,7 +1950,7 @@
    "ext": "dansk-ad-nogen",
    "area": "forveksling",
    "title": "Ad/af – nogen/nogle",
-   "sort": 12,
+   "sort": 16,
    "intro": "ad = vej og retning (op ad, ned ad, grine ad). af = hvem, hvad noget er lavet af. nogen = spørgsmål, efter ikke, én ukendt. nogle = et vist antal (nogle få).",
    "items": [
     {
@@ -2048,6 +2048,383 @@
       "nogle"
      ],
      "w": "Om én ukendt person bruges nogen."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-nutids-r3",
+   "area": "nutids-r",
+   "title": "Nutids-r: to udsagnsord 2",
+   "sort": 9,
+   "intro": "Flere sætninger med to udsagnsord. Brug de 3 trin: find udsagnsordene – se på ordet lige før – sæt \"spise\" ind.",
+   "items": [
+    {
+     "q": "Min far ___, at vi skal ___ tidligt i seng.",
+     "o": [
+      "siger … gå",
+      "sige … gå",
+      "siger … går"
+     ],
+     "w": "min far siger (nutid) – skal gå (efter skal: ingen r)."
+    },
+    {
+     "q": "Hun ___ om at ___ en ny cykel.",
+     "o": [
+      "drømmer … få",
+      "drømme … få",
+      "drømmer … får"
+     ],
+     "w": "hun drømmer (nutid) – at få (at foran: ingen r)."
+    },
+    {
+     "q": "Vi ___ altid at ___ om lørdagen.",
+     "o": [
+      "prøver … støvsuge",
+      "prøve … støvsuge",
+      "prøver … støvsuger"
+     ],
+     "w": "vi prøver (nutid) – at støvsuge (at foran: ingen r)."
+    },
+    {
+     "q": "Kan du ___ til mig, når du ___ hjem?",
+     "o": [
+      "ringe … kommer",
+      "ringer … kommer",
+      "ringe … komme"
+     ],
+     "w": "kan ringe (efter kan: ingen r) – du kommer (nutid)."
+    },
+    {
+     "q": "Han ___ ikke at ___ på sin tur.",
+     "o": [
+      "orker … vente",
+      "orke … vente",
+      "orker … venter"
+     ],
+     "w": "han orker (nutid) – at vente (at foran: ingen r)."
+    },
+    {
+     "q": "De ___ at ___ i biografen på lørdag.",
+     "o": [
+      "planlægger … gå",
+      "planlægge … gå",
+      "planlægger … går"
+     ],
+     "w": "de planlægger (nutid) – at gå (at foran: ingen r)."
+    },
+    {
+     "q": "Jeg ___, at du bør ___ en jakke på.",
+     "o": [
+      "mener … tage",
+      "mene … tage",
+      "mener … tager"
+     ],
+     "w": "jeg mener (nutid) – bør tage (efter bør: ingen r)."
+    },
+    {
+     "q": "Når solen ___, vil vi ___ til stranden.",
+     "o": [
+      "skinner … cykle",
+      "skinne … cykle",
+      "skinner … cykler"
+     ],
+     "w": "solen skinner (nutid) – vil cykle (efter vil: ingen r)."
+    },
+    {
+     "q": "Mormor ___ os at ___ kage.",
+     "o": [
+      "lærer … bage",
+      "lære … bage",
+      "lærer … bager"
+     ],
+     "w": "mormor lærer os (nutid) – at bage (at foran: ingen r)."
+    },
+    {
+     "q": "Det ___ lang tid at ___ en hel bog.",
+     "o": [
+      "tager … læse",
+      "tage … læse",
+      "tager … læser"
+     ],
+     "w": "det tager (nutid) – at læse (at foran: ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han begynder at græde, når han taber.",
+      "Han begynder at græder, når han taber.",
+      "Han begynde at græde, når han taber."
+     ],
+     "w": "han begynder (nutid) – at græde (ingen r) – han taber (nutid)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Vi skal huske at vande blomsterne, mens mormor er væk.",
+      "Vi skal husker at vande blomsterne, mens mormor er væk.",
+      "Vi skal huske at vander blomsterne, mens mormor er væk."
+     ],
+     "w": "skal huske (ingen r) – at vande (ingen r) – mormor er (nutid af at være)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Hun vil gerne lære at spille klaver.",
+      "Hun vil gerne lærer at spille klaver.",
+      "Hun vil gerne lære at spiller klaver."
+     ],
+     "w": "vil gerne lære – at spille: begge uden r."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Læreren fortæller, at vi skal aflevere i morgen.",
+      "Læreren fortælle, at vi skal aflevere i morgen.",
+      "Læreren fortæller, at vi skal afleverer i morgen."
+     ],
+     "w": "læreren fortæller (nutid) – skal aflevere (ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Min bror spiller fodbold, og han vil blive professionel.",
+      "Min bror spille fodbold, og han vil blive professionel.",
+      "Min bror spiller fodbold, og han vil bliver professionel."
+     ],
+     "w": "min bror spiller (nutid) – vil blive (ingen r)."
+    },
+    {
+     "q": "Du må ikke ___, før du har ___ dine lektier.",
+     "o": [
+      "gå … lavet",
+      "går … lavet",
+      "gå … laver"
+     ],
+     "w": "må ikke gå (ord imellem – ingen r) – har lavet (efter har: førnutid)."
+    },
+    {
+     "q": "Hvis det ___ i morgen, kan vi ikke ___ fodbold.",
+     "o": [
+      "regner … spille",
+      "regne … spille",
+      "regner … spiller"
+     ],
+     "w": "det regner (nutid) – kan ikke spille (ord imellem – ingen r)."
+    },
+    {
+     "q": "Lillesøster ___ på at ___ sine sko selv.",
+     "o": [
+      "øver … binde",
+      "øve … binde",
+      "øver … binder"
+     ],
+     "w": "hun øver (nutid) – at binde (at foran: ingen r)."
+    },
+    {
+     "q": "Vi ___ os til at ___ vores kusiner.",
+     "o": [
+      "glæder … se",
+      "glæde … se",
+      "glæder … ser"
+     ],
+     "w": "vi glæder os (nutid) – at se (at foran: ingen r)."
+    },
+    {
+     "q": "Kan I ___ at ___ stille, mens jeg ___?",
+     "o": [
+      "huske … være … taler",
+      "huske … er … taler",
+      "huske … være … tale"
+     ],
+     "w": "kan huske (ingen r) – at være (ingen r) – jeg taler (nutid)."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-nutids-r4",
+   "area": "nutids-r",
+   "title": "Nutids-r: svære sætninger",
+   "sort": 12,
+   "intro": "Svære sætninger: tre udsagnsord, spørgsmål, ordrer (Husk! Vær stille!) og ord bundet sammen med \"og\". Bydeform har ikke r. Ved \"og\" har begge ord samme form: sidder og læser – vil komme og besøge.",
+   "items": [
+    {
+     "q": "Når jeg ___ hjem, ___ jeg altid at ___ en is.",
+     "o": [
+      "kommer … prøver … få",
+      "kommer … prøve … få",
+      "kommer … prøver … får"
+     ],
+     "w": "jeg kommer (nutid) – jeg prøver (nutid) – at få (at foran: ingen r)."
+    },
+    {
+     "q": "___ du at ___ med til træning i dag?",
+     "o": [
+      "Når … komme",
+      "Nå … komme",
+      "Når … kommer"
+     ],
+     "w": "Når du … (nutid af at nå, spørgsmål) – at komme (at foran: ingen r)."
+    },
+    {
+     "q": "Gider du ___ mig med matematikken?",
+     "o": [
+      "hjælpe",
+      "hjælper"
+     ],
+     "w": "Efter gider kommer at-formen – også i et spørgsmål."
+    },
+    {
+     "q": "___ at lukke døren, når du ___!",
+     "o": [
+      "Husk … går",
+      "Husker … går",
+      "Husk … gå"
+     ],
+     "w": "Husk! er bydeform (en ordre) – ingen r. Du går (nutid)."
+    },
+    {
+     "q": "___ stille, mens lillebror ___!",
+     "o": [
+      "Vær … sover",
+      "Være … sover",
+      "Vær … sove"
+     ],
+     "w": "Vær! er bydeform – ingen r. Lillebror sover (nutid)."
+    },
+    {
+     "q": "Hun siger, at hun slet ikke ___ at ___ i aften.",
+     "o": [
+      "gider … træne",
+      "gide … træne",
+      "gider … træner"
+     ],
+     "w": "hun gider (nutid, langt fra 'hun') – at træne (at foran: ingen r)."
+    },
+    {
+     "q": "Det, der ___ mig mest, er at ___ op om morgenen.",
+     "o": [
+      "irriterer … stå",
+      "irritere … stå",
+      "irriterer … står"
+     ],
+     "w": "det, der irriterer (nutid) – at stå op (at foran: ingen r)."
+    },
+    {
+     "q": "Min lærer ___ os altid ___ vores tekster igennem.",
+     "o": [
+      "lader … læse",
+      "lade … læse",
+      "lader … læser"
+     ],
+     "w": "min lærer lader (nutid) – lader os læse: efter lade kommer at-formen."
+    },
+    {
+     "q": "Hvorfor ___ du ikke at ___ cyklen?",
+     "o": [
+      "husker … låse",
+      "huske … låse",
+      "husker … låser"
+     ],
+     "w": "husker du (nutid, spørgsmål) – at låse (at foran: ingen r)."
+    },
+    {
+     "q": "Jeg kan ikke ___, hvad han ___.",
+     "o": [
+      "forstå … mener",
+      "forstår … mener",
+      "forstå … mene"
+     ],
+     "w": "kan ikke forstå (ingen r) – han mener (nutid)."
+    },
+    {
+     "q": "Hvis vi ___ os, kan vi ___ at ___ bussen.",
+     "o": [
+      "skynder … nå … tage",
+      "skynder … når … tage",
+      "skynde … nå … tage"
+     ],
+     "w": "vi skynder os (nutid) – kan nå (ingen r) – at tage (ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han vil ikke sove, fordi det er sjovere at spille.",
+      "Han vil ikke sover, fordi det er sjovere at spille.",
+      "Han vil ikke sove, fordi det er sjovere at spiller."
+     ],
+     "w": "vil ikke sove (ingen r) – at spille (ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Når hun skal sove, læser hun altid en bog.",
+      "Når hun skal sover, læser hun altid en bog.",
+      "Når hun skal sove, læse hun altid en bog."
+     ],
+     "w": "skal sove (ingen r) – læser hun (nutid, ordet står før 'hun')."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Lad være med at drille din søster!",
+      "Lad være med at driller din søster!",
+      "Lader være med at drille din søster!"
+     ],
+     "w": "Lad være! er bydeform – at drille (ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Vi håber, at I vil komme og besøge os.",
+      "Vi håber, at I vil komme og besøger os.",
+      "Vi håber, at I vil kommer og besøge os."
+     ],
+     "w": "vil komme og besøge – begge hører til 'vil', så ingen af dem har r."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han sidder og læser, mens hun står og venter.",
+      "Han sidder og læse, mens hun står og venter.",
+      "Han sidder og læser, mens hun står og vente."
+     ],
+     "w": "sidder og læser – står og venter: når ordet før 'og' er nutid, er ordet efter 'og' også nutid."
+    },
+    {
+     "q": "Vil du ___ og ___ en sodavand?",
+     "o": [
+      "gå … købe",
+      "gå … køber",
+      "går … købe"
+     ],
+     "w": "vil gå og købe – begge hører til 'vil': ingen r."
+    },
+    {
+     "q": "Hun ___ og ___ på telefonen hele aftenen.",
+     "o": [
+      "sidder … kigger",
+      "sidder … kigge",
+      "sidde … kigger"
+     ],
+     "w": "hun sidder og kigger – begge nutid med r."
+    },
+    {
+     "q": "Læreren ___ os ___ stille, når hun ___.",
+     "o": [
+      "beder … være … taler",
+      "beder … er … taler",
+      "bede … være … taler"
+     ],
+     "w": "læreren beder (nutid) – os være (at-form) – hun taler (nutid)."
+    },
+    {
+     "q": "Det er ikke let at ___ sig, når alle andre ___.",
+     "o": [
+      "koncentrere … snakker",
+      "koncentrerer … snakker",
+      "koncentrere … snakke"
+     ],
+     "w": "at koncentrere sig (ingen r) – alle andre snakker (nutid)."
     }
    ]
   }

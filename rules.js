@@ -10,6 +10,8 @@ export const RULES = {
       { h: 'Jeg-testen', t: 'Kan du sætte "jeg" foran ordet, skal det have r. Kan du sætte "at" foran, skal det ikke.', ex: ['jeg kører → han kører', 'at køre → vi skal køre'] },
       { h: 'Spise-testen', t: 'Skift ordet ud med "spise" eller "løbe". Siger du "spiser", skal der r på. Siger du "spise", skal der ikke.', ex: ['Han (spiser) lærer ikke noget → lærer', 'Hun begynder at (spise) kede sig → kede'] },
       { h: 'Efter kan, skal, vil, må, bør, tør, gider', t: 'Efter de små hjælpeudsagnsord kommer navnemåden – uden r. Også når der står et ord imellem: vil gerne, skal nok, kan ikke.', ex: ['✓ Du skal huske det.', '✗ Du skal husker det.'] },
+      { h: 'Ord bundet sammen med "og"', t: 'To udsagnsord med "og" imellem har samme form. Er det første nutid, er det andet også nutid. Hører de til kan, skal, vil osv., har ingen af dem r.', ex: ['✓ Han sidder og tegner.', '✓ Vil du gå og hente avisen?', '✗ Vil du gå og henter avisen?'] },
+      { h: 'Ordrer har ikke r', t: 'Når man siger til nogen, hvad de skal gøre (bydeform), har ordet intet r. Det er at-formen uden det sidste e, eller hele at-formen.', ex: ['✓ Kom her!', '✓ Husk din madpakke!', '✓ Lad være!', '✗ Husker din madpakke!'] },
       { h: 'Pas på: en lærer', t: 'Navneordet "en lærer" (personen) staves ligesom udsagnsordet "han lærer". Tjek om det er en person eller en handling.', ex: ['Læreren lærer os fransk.'] },
     ],
   },
