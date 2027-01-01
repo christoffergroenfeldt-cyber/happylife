@@ -803,3 +803,11 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .dk-warn { color: var(--danger); }
 .dk-write { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; font-weight: 700; }
 .dk-write textarea { font: inherit; font-size: 1.1rem; font-weight: 400; width: 100%; }
+/* Spørgsmål til timerne */
+.q-card { padding: 12px 14px; margin: 12px 0; }
+.q-card h2 { margin: 0; }
+.q-card .q-text { white-space: normal; font-style: italic; }
+.q-box { display: inline-flex; align-items: center; justify-content: center; cursor: inherit; }
+.q-asked { flex-wrap: wrap; }
+.q-btns { display: flex; gap: 6px; }
+.q-btns .on { background: var(--ok); color: #fff; border-color: var(--ok); }

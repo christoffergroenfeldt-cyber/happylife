@@ -2705,3 +2705,44 @@ grant select, insert, update on task_answers to authenticated;
 
 -- every answer in an Øvelser round (question, what was chosen, the right answer), not only the wrong ones
 alter table drill_attempts add column if not exists answers jsonb;
+
+-- ---------------------------------------------------------------- Spørgsmål til timerne
+-- A child prepares one question per subject for the next school day, and ticks it off
+-- when it was asked in class. Parents read them.
+create table if not exists class_questions (
+  id         uuid primary key default gen_random_uuid(),
+  family_id  uuid not null default my_family() references families on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  on_date    date not null,
+  subject    text not null check (length(subject) between 1 and 60),
+  body       text not null check (length(btrim(body)) between 1 and 500),
+  asked      boolean,
+  updated_at timestamptz not null default now(),
+  unique (user_id, on_date, subject)
+);
+alter table class_questions enable row level security;
+drop policy if exists cq_select on class_questions;
+create policy cq_select on class_questions for select
+  using (family_id = my_family() and (user_id = auth.uid() or i_am_parent()));
+drop policy if exists cq_insert on class_questions;
+create policy cq_insert on class_questions for insert
+  with check (user_id = auth.uid() and family_id = my_family());
+drop policy if exists cq_update on class_questions;
+create policy cq_update on class_questions for update
+  using (user_id = auth.uid() and family_id = my_family())
+  with check (user_id = auth.uid() and family_id = my_family());
+drop policy if exists cq_delete on class_questions;
+create policy cq_delete on class_questions for delete using (user_id = auth.uid());
+revoke all on class_questions from anon, authenticated;
+grant select, insert, update, delete on class_questions to authenticated;
+
+-- A child's own timetable: the lessons tagged with the child's name (lessons are often
+-- only visible to the parents' roles, so the child gets them through this)
+create or replace function my_lessons() returns setof events
+language sql stable security definer set search_path = public as $$
+  select e.* from events e
+   where e.lesson and e.family_id = my_family()
+     and (select m.display_name from members m where m.user_id = auth.uid() and m.family_id = my_family()) = any(e.people);
+$$;
+revoke all on function my_lessons() from public, anon;
+grant execute on function my_lessons() to authenticated;

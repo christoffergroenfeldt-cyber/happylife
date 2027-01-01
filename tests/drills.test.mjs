@@ -85,3 +85,17 @@ test('task answers: the child writes its own, parents read, siblings do not', as
   assert.equal((await as(DAD, `update task_answers set body = 'x' returning 1`)).length, 0);
   await as(KID, `insert into drill_attempts(drill_id, score, total, answers) values ($1, 1, 2, '[{"q":"a","chosen":"b","right":"b","ok":true}]')`, [DRILL]);
 });
+
+test('class questions: own and parents; my_lessons gives a child its own timetable', async () => {
+  await as(KID, `insert into class_questions(on_date, subject, body) values ('2027-01-04', 'Engelsk', 'What does it mean?')`);
+  await as(KID, `update class_questions set asked = true where subject = 'Engelsk'`);
+  await assert.rejects(as(KID, `insert into class_questions(on_date, subject, body, user_id) values ('2027-01-04', 'Dansk', 'x', $1)`, [KID2]));
+  await assert.rejects(as(KID, `insert into class_questions(on_date, subject, body) values ('2027-01-04', 'Engelsk', 'again')`));
+  assert.equal((await as(DAD, 'select asked from class_questions'))[0].asked, true);
+  assert.equal((await as(KID2, 'select * from class_questions')).length, 0);
+  assert.equal((await as(DAD, `update class_questions set body = 'x' returning 1`)).length, 0);
+  await db.query(`insert into events(family_id, type, title, start_date, lesson, people, roles) values ($1, 'other', 'DAN', '2027-01-05', true, '{Carl}', '{mother,father}'), ($1, 'other', 'MAT', '2027-01-05', true, '{Victor}', '{mother,father}')`, [fam.id]);
+  assert.deepEqual((await as(KID, 'select title from my_lessons()')).map((r) => r.title), ['DAN']);
+  assert.deepEqual((await as(KID2, 'select title from my_lessons()')).map((r) => r.title), ['MAT']);
+  assert.equal((await as(OTHER, 'select title from my_lessons()')).length, 0);
+});

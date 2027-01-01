@@ -15,7 +15,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '75'; // keep in step with CACHE in sw.js
+const APP_VERSION = '76'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -168,6 +168,10 @@ async function loadAll() {
   // what each child wrote as the answer to a task
   const ta = await sb.from('task_answers').select('*');
   S.answers = ta.error ? [] : ta.data;
+  // questions for class, and a child's own timetable (lessons are often parents-only)
+  const cq = await sb.from('class_questions').select('*').gte('on_date', isoMinus(60));
+  S.questions = cq.error ? [] : cq.data;
+  if (!isParent()) { const ml = await sb.rpc('my_lessons'); S.myLessons = ml.error ? [] : ml.data; }
   Object.assign(S, { fdOrder: fd.data?.turn_order || [], fdIdeas: fdIdeas.data || [], fdWeeks: fdWeeks.data || [] });
   if (isParent()) {
     const td = today();
@@ -804,7 +808,7 @@ function viewToday() {
   const anyTags = S.events.some((ev) => (ev.people || []).length);
   return `<div class="today-page">${head}
     ${bag}
-    ${isToday && !parent ? lsToday() : ''}
+    ${isToday && !parent ? lsToday() + qCard(uid(), { compact: true }) : ''}
     ${tasksBlock}
     ${isToday && parent ? lsTeaser() : ''}
     <h2>📅 ${esc(t(isToday ? 'td.program' : 'td.programTomorrow'))}</h2>${day}
@@ -3677,7 +3681,7 @@ const studyKids = () => children().filter((m) => studyTasks(m.user_id).length ||
   || (S.lessonMsgs || []).some((x) => x.child === m.user_id));
 const hasLessons = () => (isParent()
   ? !!(studyKids().length || S.school || S.homework?.length || S.yearPlans?.length)
-  : !!(studyTasks(uid()).length || S.drills?.length || (S.lessonMsgs || []).some((x) => x.child === uid())));
+  : !!(studyTasks(uid()).length || S.drills?.length || S.myLessons?.length || (S.lessonMsgs || []).some((x) => x.child === uid())));
 function studyWho() {
   if (!isParent()) return uid();
   const kids = studyKids();
@@ -3825,6 +3829,92 @@ function lsResults(who) {
     <div class="acts"><button class="small" data-act="tab" data-id="drills">✏️ ${esc(t(who === uid() ? 'ls.doDrills' : 'ls.drillsPage'))} →</button></div>`;
 }
 
+
+// ---- Spørgsmål til timerne: one question per subject for the next school day
+// The child writes a question for each of tomorrow's subjects (from the timetable) the day
+// before, and ticks off in class whether it was asked. Parents follow along.
+const SUBJ_CODE = { DAN: 'Dansk', MAT: 'Matematik', ENG: 'Engelsk', FRA: 'Fransk', TYS: 'Tysk', HIS: 'Historie', GEO: 'Geografi',
+  BIO: 'Biologi', FYS: 'Fysik/kemi', KRI: 'Kristendom', SAM: 'Samfundsfag', BIL: 'Billedkunst', MUS: 'Musik',
+  NAT: 'Natur/teknologi', MAD: 'Madkundskab', HDS: 'Håndværk og design' };
+const Q_SKIP = new Set(['IDR', 'FIT', 'UUV', 'SVØ', 'PAU', 'SFO']);
+function subjFromLesson(title) {
+  const raw = (title || '').replace(/^[!*]+/, '').trim();
+  const code = raw.replace(/\d+$/, '').toUpperCase();
+  if (Q_SKIP.has(code)) return null;
+  return SUBJ_CODE[code] || raw;
+}
+function lessonsFor(who, d) {
+  const src = who === uid() && !isParent() ? (S.myLessons || []) : lessons().filter((ev) => (ev.people || []).includes(memberName(who)));
+  return src.filter((ev) => occursOn(ev, d)).sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
+}
+const qOn = (who, d) => (S.questions || []).filter((q) => q.user_id === who && q.on_date === d);
+const qSubjects = (who, d) => [...new Set([...lessonsFor(who, d).map((ev) => subjFromLesson(ev.title)).filter(Boolean), ...qOn(who, d).map((q) => q.subject)])];
+function qNextDay(who) {
+  for (let i = 1; i <= 14; i++) { const d = addDays(today(), i); if (lessonsFor(who, d).length) return d; }
+  return null;
+}
+const qDayLabel = (d) => (d === addDays(today(), 1) ? t('td.tomorrow') : cap(weekdayName(d))) + ` ${fmtDate(d, getLang())}`;
+
+function qCard(who, { compact = false } = {}) {
+  const mine = who === uid();
+  const td = today();
+  const next = qNextDay(who);
+  const nowList = qOn(who, td);
+  if (!next && !nowList.length) return '';
+  const subjRow = (d, s) => {
+    const q = qOn(who, d).find((x) => x.subject === s);
+    const inner = `<span class="cicon big" aria-hidden="true">${subjIcon(s)}</span>
+      <span class="body"><span class="ttl one">${esc(s)}</span><span class="meta ${q ? 'q-text' : ''}">${q ? esc(q.body) : esc(t(mine ? 'q.write' : 'q.notYet'))}</span></span>`;
+    return mine ? `<button type="button" class="row mrow mytask ${q ? 'q-done' : ''}" data-act="qWrite" data-id="${d}|${esc(s)}"><span class="tick q-box ${q ? 'on' : ''}" aria-hidden="true">${q ? '✓' : ''}</span>${inner}<span class="meta">›</span></button>`
+      : `<div class="row mytask ${q ? 'q-done' : ''}"><span class="tick q-box ${q ? 'on' : ''}" aria-hidden="true">${q ? '✓' : ''}</span>${inner}</div>`;
+  };
+  const askedRow = (q) => `<div class="row mytask q-asked">
+      <span class="cicon big" aria-hidden="true">${subjIcon(q.subject)}</span>
+      <span class="body"><span class="ttl one">${esc(q.subject)}</span><span class="meta q-text">${esc(q.body)}</span></span>
+      ${mine ? `<span class="q-btns"><button type="button" class="small ${q.asked === true ? 'on' : ''}" data-act="qAsked" data-id="${q.id}|1">✓ ${esc(t('q.asked'))}</button><button type="button" class="small ${q.asked === false ? 'on' : ''}" data-act="qAsked" data-id="${q.id}|0">${esc(t('q.notAsked'))}</button></span>`
+        : `<span class="chip ${q.asked ? 'yes' : ''}">${q.asked === true ? `✓ ${esc(t('q.asked'))}` : q.asked === false ? esc(t('q.notAsked')) : '–'}</span>`}</div>`;
+  const subs = next ? qSubjects(who, next) : [];
+  const ready = next ? qOn(who, next).length : 0;
+  // the last two weeks: how many were asked
+  const past = (S.questions || []).filter((q) => q.user_id === who && q.on_date < td && q.on_date >= addDays(td, -14));
+  const askedN = past.filter((q) => q.asked).length;
+  return `<div class="card q-card">
+    <div class="mytasks-head"><h2>❓ ${esc(t('q.title'))}</h2>${next ? `<span class="chip ${ready >= subs.length && subs.length ? 'yes' : ''}">${ready}/${subs.length}</span>` : ''}</div>
+    ${nowList.length ? `<h3 class="subhead">${esc(t('q.today'))}</h3><div class="list cols">${nowList.map(askedRow).join('')}</div>` : ''}
+    ${next ? `<h3 class="subhead">${esc(t('q.for', { day: qDayLabel(next) }))}</h3>
+      ${mine && !compact ? `<p class="hint">${esc(t('q.why'))}</p>` : ''}
+      <div class="list cols">${subs.map((s) => subjRow(next, s)).join('')}</div>
+      ${mine ? `<div class="acts"><button type="button" class="small" data-act="qNew" data-id="${next}">＋ ${esc(t('q.other'))}</button></div>` : ''}` : ''}
+    ${!compact && past.length ? `<p class="hint">${esc(t('q.stats', { asked: askedN, n: past.length }))}</p>` : ''}</div>`;
+}
+
+function qDialog(d, subject) {
+  const q = subject ? qOn(uid(), d).find((x) => x.subject === subject) : null;
+  openDialog(`<div class="form">
+    <h2>❓ ${subject ? `${subjIcon(subject)} ${esc(subject)}` : esc(t('q.other'))} · ${esc(qDayLabel(d))}</h2>
+    <p class="hint">${esc(t('q.tip'))}</p>
+    ${subject ? '' : `<label>${esc(t('q.subject'))}<input id="qSubj" maxlength="60" placeholder="${esc(t('q.subjectPh'))}"></label>`}
+    <label>${esc(t('q.yours'))}<textarea id="qBody" rows="3" maxlength="500" data-date="${d}" data-subject="${esc(subject || '')}" placeholder="${esc(t('q.placeholder'))}">${esc(q?.body || '')}</textarea></label>
+    <div class="btns">${q ? `<button type="button" class="danger" data-act="qDel" data-id="${q.id}">${esc(t('delete'))}</button>` : ''}
+      <span class="grow"></span><button type="button" data-act="close">${esc(t('cancel'))}</button>
+      <button type="button" class="primary" data-act="qSave">${esc(t('save'))}</button></div></div>`);
+  document.getElementById(subject ? 'qBody' : 'qSubj')?.focus();
+}
+async function qSave() {
+  const box = document.getElementById('qBody');
+  if (!box) return;
+  const subject = (box.dataset.subject || document.getElementById('qSubj')?.value || '').trim();
+  let body = box.value.trim().replace(/\s+/g, ' ');
+  if (!subject || !body) return toast(t('q.missing'), true);
+  if (!/[?.!]$/.test(body)) body += '?';
+  const { data, error } = await sb.from('class_questions')
+    .upsert({ user_id: uid(), on_date: box.dataset.date, subject, body, updated_at: new Date().toISOString() }, { onConflict: 'user_id,on_date,subject' })
+    .select().single();
+  if (error) return toast(t('ls.notSaved'), true);
+  S.questions = [...(S.questions || []).filter((x) => x.id !== data.id), data];
+  closeDialog(); render();
+}
+
 // ---- the page
 function viewLessons() {
   const parent = isParent();
@@ -3862,6 +3952,7 @@ function viewLessons() {
       <div><b>${esc(t('st.thisWeek'))}</b><div class="meta">${esc(t('st.doneOf', { done: wDone, n: weekAll.length }))}</div></div>
       ${late.length ? `<div class="late"><b>⚠️ ${late.length}</b><div class="meta">${esc(t('st.overdue'))}</div></div>` : `<div><b>✓</b><div class="meta">${esc(t('st.noneLate'))}</div></div>`}
     </div>
+    ${qCard(who)}
     ${subjects.length ? `<h2>${esc(t('ls.subjects'))}</h2><div class="st-subjs">${cards}</div><p class="hint">${esc(t('ls.tapSubj'))}</p>` : ''}
     ${late.length ? `<h2>⚠️ ${esc(t('st.overdue'))}</h2><div class="list cols">${late.map((tk) => studyRow(tk, who, { date: true })).join('')}</div>` : ''}
     <h2>📅 ${esc(t('td.today'))}</h2>${now.length ? `<div class="list cols">${now.map((tk) => studyRow(tk, who)).join('')}</div>` : `<p class="empty">${esc(t('ls.noneToday'))}</p>`}
@@ -4436,6 +4527,15 @@ const ACTIONS = {
   lsAboutTry: (id) => { const a = (S.drillTries || []).find((x) => x.id === id); if (!a) return;
     const d = drSet(a.drill_id);
     lsOpenChat(a.user_id, 'Dansk', { draft: `${t('ls.about')} ${d?.title || ''} (${a.score}/${a.total}): ` }); },
+  qWrite: (id) => { const [d, ...s] = id.split('|'); qDialog(d, s.join('|')); },
+  qNew: (d) => qDialog(d, ''),
+  qSave: () => qSave(),
+  qDel: async (id) => { const { error } = await sb.from('class_questions').delete().eq('id', id);
+    if (error) return toast(t('ls.notSaved'), true); S.questions = S.questions.filter((q) => q.id !== id); closeDialog(); render(); },
+  qAsked: async (id) => { const [qid, v] = id.split('|'); const q = S.questions.find((x) => x.id === qid); if (!q) return;
+    const val = v === '1'; const next = q.asked === val ? null : val;
+    const { error } = await sb.from('class_questions').update({ asked: next, updated_at: new Date().toISOString() }).eq('id', qid);
+    if (error) return toast(t('ls.notSaved'), true); q.asked = next; render(); },
   planTab: (id) => { S.planTab = id; render(); window.scrollTo(0, 0); },
   drStart: (id) => drStart(id),
   drPick: (k) => {
