@@ -72,3 +72,16 @@ test('Lektier chat: parents and that child only; read marks', async () => {
   assert.equal((await as(DAD, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 1);
   assert.equal((await as(DAD, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 0);
 });
+
+test('task answers: the child writes its own, parents read, siblings do not', async () => {
+  await db.exec('grant select on tasks to authenticated'); // as on Supabase
+  const [{ id: TASK }] = (await db.query(`insert into tasks(family_id, title, recurrence, assignees) values ($1, 'Diktat', 'once', $2) returning id`, [fam.id, [KID]])).rows;
+  await as(KID, `insert into task_answers(task_id, body) values ($1, 'Jeg løber hurtigt.')`, [TASK]);
+  await as(KID, `update task_answers set body = 'Jeg løber meget hurtigt.', updated_at = now() where task_id = $1`, [TASK]);
+  await assert.rejects(as(KID, `insert into task_answers(task_id, user_id, body) values ($1, $2, 'x')`, [TASK, KID2]));
+  await assert.rejects(as(OTHER, `insert into task_answers(task_id, body) values ($1, 'x')`, [TASK]));
+  assert.equal((await as(DAD, 'select body from task_answers'))[0].body, 'Jeg løber meget hurtigt.');
+  assert.equal((await as(KID2, 'select * from task_answers')).length, 0);
+  assert.equal((await as(DAD, `update task_answers set body = 'x' returning 1`)).length, 0);
+  await as(KID, `insert into drill_attempts(drill_id, score, total, answers) values ($1, 1, 2, '[{"q":"a","chosen":"b","right":"b","ok":true}]')`, [DRILL]);
+});

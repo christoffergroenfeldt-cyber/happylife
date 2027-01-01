@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '67'; // keep in step with CACHE in sw.js
+const APP_VERSION = '68'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -164,6 +164,9 @@ async function loadAll() {
   // Lektier: chat per subject (a missing table just means an older database)
   const lm = await sb.from('lesson_msgs').select('*').order('created_at');
   S.lessonMsgs = lm.error ? [] : lm.data;
+  // what each child wrote as the answer to a task
+  const ta = await sb.from('task_answers').select('*');
+  S.answers = ta.error ? [] : ta.data;
   Object.assign(S, { fdOrder: fd.data?.turn_order || [], fdIdeas: fdIdeas.data || [], fdWeeks: fdWeeks.data || [] });
   if (isParent()) {
     const td = today();
@@ -1499,12 +1502,25 @@ function taskDialog(task) {
     : `<button type="button" class="primary" data-act="done" data-id="${task.id}">✓ ${esc(t('markDone'))}</button>`;
   else if (st.kind === 'open' && st.active && !st.done && !st.full) act = `<button type="button" class="primary" data-act="take" data-id="${task.id}">📌 ${esc(t('pk.pick'))}</button>`;
   const chatKid = school ? (isParent() ? task.assignees.find((a) => children().some((c) => c.user_id === a)) : uid()) : null;
+  // answers: the child writes its own; parents read each child's answer and Øvelser rounds
+  const doers = school || task.notes ? task.assignees.filter((u) => u !== uid() || !mine) : [];
+  const theirs = doers.map((u) => { const a = answerOf(task, u); const tries = taskTries(task, u);
+    const on = S.done.find((d) => d.task_id === task.id && d.done_by === u)?.done_on;
+    if (!a && !tries.length && !on) return '';
+    return `<div class="tk-answer"><h3>✍️ ${esc(t('ls.answerOf', { name: memberName(u) }))}${on ? ` <small class="meta">✓ ${esc(fmtDate(on, getLang()))}</small>` : ''}</h3>
+      ${a ? `<div class="msg-body">${esc(a.body).replace(/\n/g, '<br>')}</div>` : tries.length ? '' : `<p class="hint">${esc(t('ls.noAnswer'))}</p>`}
+      ${tries.map((x) => `<button type="button" class="row mrow" data-act="lsAttempt" data-id="${x.id}"><span class="body"><span class="ttl one">${drSet(x.drill_id)?.kind === 'check' ? '🎯 ' : '✏️ '}${esc(drSet(x.drill_id)?.title || '')}</span><span class="meta one">${esc(lsWhen(x.created_at))} · ${esc(x.total - x.score ? t('ls.nWrong', { n: x.total - x.score }) : t('ls.noWrong'))}</span></span>${drCell(drPct(x.score, x.total))}<span class="meta">›</span></button>`).join('')}</div>`; }).join('');
+  const myAns = mine && (school || task.notes) && !/^Øvelser:/.test(task.title) ? answerOf(task, uid()) : null;
+  const ansBox = mine && (school || task.notes) && !/^Øvelser:/.test(task.title) ? `<label class="tk-myanswer">✍️ ${esc(t('ls.myAnswer'))}
+      <textarea id="tkAnswer" rows="4" maxlength="10000" data-task="${task.id}" placeholder="${esc(t('ls.answerPh'))}">${esc(myAns?.body || '')}</textarea></label>
+      <div class="acts"><button type="button" class="small" data-act="saveAnswer" data-id="${task.id}">💾 ${esc(t('ls.saveAnswer'))}</button></div>` : '';
   openDialog(`<div class="form school-read">
     <h2>${esc(taskTitle(task))}</h2>
     <p class="meta">${esc(meta.join(' · '))}</p>
     ${status ? `<div class="tk-who">${status}</div>` : ''}
     ${text.trim() ? `<div class="msg-body">${html(text)}</div>` : ''}
     ${diktatSentences(task).length && canSpeak() ? `<button type="button" class="primary dk-open" data-act="diktat" data-id="${task.id}">🔊 ${esc(t('dk.open'))}</button>` : ''}
+    ${ansBox}${theirs}
     ${facit ? (isParent() || st.done
       ? `<details class="facit"><summary>${esc(t('tkFacit'))}</summary><div class="msg-body">${html(facit)}</div></details>`
       : `<p class="hint">${esc(t('tkFacitLater'))}</p>`) : ''}
@@ -3559,7 +3575,8 @@ async function drFinish() {
   });
   const total = p.items.length;
   S.drPlay = null;
-  const row = { drill_id: d.id, score, total, by_area: byArea, wrong };
+  const answers = p.items.map((it, k) => ({ q: it.q, chosen: p.chosen[k] || '', right: it.o[0], ok: !!p.answers[k], area: it.a || d.area, w: it.w || '' }));
+  const row = { drill_id: d.id, score, total, by_area: byArea, wrong, answers };
   const { data, error } = await sb.from('drill_attempts').insert(row).select().single();
   if (!error && data) { S.drillTries = [...(S.drillTries || []), data]; await drAutoTick(); }
   const pct = drPct(score, total);
@@ -3640,11 +3657,20 @@ function studyRow(task, who, opts = {}) {
   const late = !done && task.due_date < today();
   const mins = (task.notes || '').match(/^(\d+) minutter/)?.[1];
   const nChat = (S.lessonMsgs || []).filter((m) => m.task_id === task.id).length;
+  const ans = answerOf(task, who);
+  const doneOn = done ? S.done.find((d) => d.task_id === task.id && d.done_by === who)?.done_on : null;
   const meta = [opts.noSubj ? '' : subj, opts.date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : '', mins ? `${mins} min.` : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="row mytask ${done ? 'is-done' : ''} ${late ? 'is-late' : ''}">${tickBox(task, done, who === uid())}
     <span class="cicon big" aria-hidden="true">${subjIcon(subj)}</span>
     <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><div class="ttl one">${esc(taskTitle(task))}</div>
-      <div class="meta one">${late ? `<b class="late">⚠️ ${esc(t('ls.late'))}</b> · ` : ''}${meta}${nChat ? ` · 💬 ${nChat}` : ''}</div></button></div>`;
+      <div class="meta one">${late ? `<b class="late">⚠️ ${esc(t('ls.late'))}</b> · ` : ''}${meta}${doneOn && opts.doneDate ? ` · ✓ ${esc(fmtDate(doneOn, getLang()))}` : ''}${ans ? ` · ✍️ ${esc(t('ls.hasAnswer'))}` : ''}${nChat ? ` · 💬 ${nChat}` : ''}</div></button></div>`;
+}
+const answerOf = (task, who) => (S.answers || []).find((a) => a.task_id === task.id && a.user_id === who);
+// Øvelser rounds that belong to an "Øvelser: …" task (the sets it names, since it started)
+function taskTries(task, who) {
+  const sets = drNamed(task).map((d) => d.id);
+  if (!sets.length) return [];
+  return drAttempts(who).filter((a) => sets.includes(a.drill_id) && localDay(a.created_at) >= (task.start_date || task.due_date || ''));
 }
 
 // ---- chat, one thread per child and subject
@@ -3668,6 +3694,18 @@ function lsThread(who, subj) {
       ${ref ? `<div class="ls-refbar"><span>📎 ${esc(taskTitle(ref))}</span><button type="button" class="icon" data-act="lsRefClear" aria-label="${esc(t('ls.noRef'))}">✕</button></div>` : ''}
       <textarea name="body" rows="2" maxlength="2000" required placeholder="${esc(t('ls.placeholder'))}">${esc(S.lsDraft || '')}</textarea>
       <button class="primary" type="submit">${esc(t('ls.send'))}</button></form></div>`;
+}
+// Save what's in the answer field of an open task (only when it changed)
+async function saveAnswer(id) {
+  const box = document.getElementById('tkAnswer');
+  if (!box || box.dataset.task !== id) return false;
+  const body = box.value.trim();
+  const old = answerOf({ id }, uid());
+  if ((old?.body || '') === body || (!old && !body)) return false;
+  const { data, error } = await sb.from('task_answers').upsert({ task_id: id, user_id: uid(), body, updated_at: new Date().toISOString() }).select().single();
+  if (error) { toast(t('ls.notSaved'), true); return false; }
+  S.answers = [...(S.answers || []).filter((a) => !(a.task_id === id && a.user_id === uid())), data];
+  return true;
 }
 async function lsMarkRead(who, subj) {
   const { error } = await sb.rpc('lesson_read', { p_child: who, p_subject: subj });
@@ -3714,9 +3752,12 @@ function lsAttemptDlg(id) {
   const a = (S.drillTries || []).find((x) => x.id === id);
   if (!a) return;
   const d = drSet(a.drill_id);
-  const wrong = drWrongOf(a);
+  const all = Array.isArray(a.answers) ? a.answers : null;
+  const wrong = all ? all.filter((x) => !x.ok) : drWrongOf(a);
   const known = wrong.filter(Boolean);
   const missing = a.total - a.score - known.length;
+  const noPicks = known.length > 0 && known.every((w) => !w.chosen);
+  const right = all ? all.filter((x) => x.ok) : [];
   const areas = Object.entries(a.by_area || {}).map(([ar, [r, n]]) => `<span class="chip ${r === n ? 'yes' : r / n < 0.5 ? 'up' : ''}">${esc(t('dr.ar.' + ar))} ${r}/${n}</span>`).join('');
   openDialog(`<div class="form dr-play">
     <h2>${d?.kind === 'check' ? '🎯' : '✏️'} ${esc(d?.title || '')}</h2>
@@ -3724,7 +3765,9 @@ function lsAttemptDlg(id) {
     ${areas ? `<div class="tk-who">${areas}</div>` : ''}
     ${known.length ? `<h3>${esc(t('ls.mistakes', { n: a.total - a.score }))}</h3><ul class="dr-review">${known.map(drWrongLi).join('')}</ul>`
       : a.score === a.total ? `<p class="allgood">${esc(t('ls.noWrong'))}</p>` : ''}
+    ${noPicks ? `<p class="hint">${esc(t('ls.noPicks', { name: memberName(a.user_id) }))}</p>` : ''}
     ${missing > 0 ? `<p class="hint">${esc(t('ls.oldRound'))}</p>` : ''}
+    ${right.length ? `<details class="facit"><summary>${esc(t('ls.rightOnes', { n: right.length }))}</summary><ul class="dr-review">${right.map((x) => `<li><b>${esc(x.q.replace('___', '…'))}</b><br><span class="ok">✓ ${esc(x.chosen)}</span></li>`).join('')}</ul></details>` : ''}
     <div class="btns">${isParent() ? `<button type="button" data-act="lsAboutTry" data-id="${a.id}">💬 ${esc(t('ls.aboutTry'))}</button>` : ''}
       <span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
 }
@@ -3800,10 +3843,10 @@ function lsSubject(who, s) {
       ${isParent() ? `<button data-act="lsChatGo">💬 ${esc(t('ls.writeTo', { name: memberName(who) }))}</button>` : ''}</div>
     <div class="card ls-subj-head"><span class="st-ic">${subjIcon(s)}</span>
       <div class="grow"><h2>${esc(s)}</h2><span class="st-bar"><span style="width:${pct}%"></span></span>
-      <span class="meta">${esc(t('st.doneOf', { done: done.length, n: list.length }))}</span></div></div>
+      ${done.length ? `<button type="button" class="link ls-donelink" data-act="lsShowDone">${esc(t('st.doneOf', { done: done.length, n: list.length }))} · ${esc(t('ls.seeDone'))} ›</button>` : `<span class="meta">${esc(t('st.doneOf', { done: 0, n: list.length }))}</span>`}</div></div>
     <h2>${esc(t('ls.leftH'))} <small class="count">${left.length}</small></h2>
     ${left.length ? `<div class="list cols">${left.map((tk) => studyRow(tk, who, { date: true, noSubj: true })).join('')}</div>` : `<p class="allgood">${esc(t('ls.allDone'))}</p>`}
-    ${done.length ? fold('lsDone', `✓ ${esc(t('ls.doneH'))}`, `<div class="list cols">${done.map((tk) => studyRow(tk, who, { date: true, noSubj: true })).join('')}</div>`, done.length) : ''}
+    ${done.length ? `<div id="lsDone">${fold('lsDone', `✓ ${esc(t('ls.doneH'))}`, `<p class="hint">${esc(t('ls.doneHint'))}</p><div class="list cols">${done.map((tk) => studyRow(tk, who, { date: true, noSubj: true, doneDate: true })).join('')}</div>`, done.length)}</div>` : ''}
     ${s === 'Dansk' ? lsResults(who) : ''}
     ${lsThread(who, s)}`;
 }
@@ -3995,6 +4038,8 @@ const ACTIONS = {
     await run(sb.from('tasks').delete().eq('id', id)); closeDialog(); await refresh(); },
   done: async (id) => {
     const task = byId(S.tasks, id); const st = taskState(task);
+    if (st.kind === 'open' && !st.took) return toast(t('takeFirst'), true);
+    await saveAnswer(id);
     closeDialog();
     if (st.kind === 'open' && !st.took) return toast(t('takeFirst'), true);
     await run(sb.from('task_done').insert({ task_id: id, period: st.period, done_on: today() }));
@@ -4280,6 +4325,8 @@ const ACTIONS = {
     if (kid) S.studyWho = kid.user_id; ACTIONS.lsSubj(subj); },
   lsChatGo: () => lsOpenChat(null, S.lsSubj),
   lsRefClear: () => { S.lsRef = null; render(); },
+  saveAnswer: async (id) => { if (await saveAnswer(id)) toast(`✓ ${t('ls.saved')}`); },
+  lsShowDone: () => { store('hl-fold-lsDone', '1'); render(); document.getElementById('lsDone')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   lsAllTries: () => { S.lsAllTries = !S.lsAllTries; render(); },
   lsAttempt: (id) => lsAttemptDlg(id),
   lsAboutTask: (id) => { const tk = byId(S.tasks, id); if (!tk) return;

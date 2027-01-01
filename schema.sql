@@ -2677,3 +2677,31 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function lesson_read(uuid, text) from public, anon;
 grant execute on function lesson_read(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------- Answers
+-- A child's own answer to a task (what they wrote), one per task and person; parents read them
+create table if not exists task_answers (
+  task_id    uuid not null references tasks on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  family_id  uuid not null default my_family() references families on delete cascade,
+  body       text not null check (length(body) <= 10000),
+  updated_at timestamptz not null default now(),
+  primary key (task_id, user_id)
+);
+alter table task_answers enable row level security;
+drop policy if exists ta_select on task_answers;
+create policy ta_select on task_answers for select
+  using (family_id = my_family() and (user_id = auth.uid() or i_am_parent()));
+drop policy if exists ta_insert on task_answers;
+create policy ta_insert on task_answers for insert
+  with check (user_id = auth.uid() and family_id = my_family()
+    and exists (select 1 from tasks t where t.id = task_id and t.family_id = my_family()));
+drop policy if exists ta_update on task_answers;
+create policy ta_update on task_answers for update
+  using (user_id = auth.uid() and family_id = my_family())
+  with check (user_id = auth.uid() and family_id = my_family());
+revoke all on task_answers from anon, authenticated;
+grant select, insert, update on task_answers to authenticated;
+
+-- every answer in an Øvelser round (question, what was chosen, the right answer), not only the wrong ones
+alter table drill_attempts add column if not exists answers jsonb;

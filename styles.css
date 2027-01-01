@@ -780,3 +780,9 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .ls-form .primary { align-self: flex-end; }
 .ls-refbar { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; background: var(--accent-soft); border-radius: 8px; padding: 4px 4px 4px 10px; }
 .dr-review .bad { color: var(--danger); font-weight: 700; }
+.tk-answer { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--line); }
+.tk-answer h3 { margin: 0 0 6px; font-size: 1rem; }
+.tk-answer .row { margin-top: 6px; }
+.tk-myanswer { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; font-weight: 700; }
+.tk-myanswer textarea { font: inherit; font-weight: 400; width: 100%; }
+.ls-donelink { padding: 0; text-align: left; }
