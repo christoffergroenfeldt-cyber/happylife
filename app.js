@@ -6,6 +6,7 @@ import { RAINBOW_SMALL, PAGE_ART } from './art.js';
 import { CUISINES, CATALOG, NEARBY, onlineLinks, MAP_QUERY } from './catalog.js';
 import { geocode, fetchNearby } from './places.js';
 import { RULES } from './rules.js';
+import { checkDiktat, isPunct } from './dkcheck.js';
 import { AGES, ROUTINES, ROUTINE_REC, ROUTINE_TIME, TEMPLATES } from './templates.js';
 import { todayISO, daysBetween, addDays, trackerStatus, eventStatus, periodKey, periodEnd, eventOccurrence, fmtDate, nextWeekly, isoDow, weekStart } from './dates.js';
 
@@ -14,7 +15,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '73'; // keep in step with CACHE in sw.js
+const APP_VERSION = '74'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -1543,7 +1544,7 @@ function taskDialog(task) {
     const on = S.done.find((d) => d.task_id === task.id && d.done_by === u)?.done_on;
     if (!a && !tries.length && !on) return '';
     return `<div class="tk-answer"><h3>✍️ ${esc(t('ls.answerOf', { name: memberName(u) }))}${on ? ` <small class="meta">✓ ${esc(fmtDate(on, getLang()))}</small>` : ''}</h3>
-      ${a ? `<div class="msg-body">${esc(a.body).replace(/\n/g, '<br>')}</div>` : tries.length ? '' : `<p class="hint">${esc(t('ls.noAnswer'))}</p>`}
+      ${a ? (dkCheckHtml(task, a.body) || `<div class="msg-body">${esc(a.body).replace(/\n/g, '<br>')}</div>`) : tries.length ? '' : `<p class="hint">${esc(t('ls.noAnswer'))}</p>`}
       ${tries.map((x) => `<button type="button" class="row mrow" data-act="lsAttempt" data-id="${x.id}"><span class="body"><span class="ttl one">${drSet(x.drill_id)?.kind === 'check' ? '🎯 ' : '✏️ '}${esc(drSet(x.drill_id)?.title || '')}</span><span class="meta one">${esc(lsWhen(x.created_at))} · ${esc(x.total - x.score ? t('ls.nWrong', { n: x.total - x.score }) : t('ls.noWrong'))}</span></span>${drCell(drPct(x.score, x.total))}<span class="meta">›</span></button>`).join('')}</div>`; }).join('');
   const myAns = mine && (school || task.notes) && !/^Øvelser:/.test(task.title) ? answerOf(task, uid()) : null;
   const ansBox = mine && (school || task.notes) && !/^Øvelser:/.test(task.title) ? `<label class="tk-myanswer">✍️ ${esc(t('ls.myAnswer'))}
@@ -1555,7 +1556,7 @@ function taskDialog(task) {
     ${status ? `<div class="tk-who">${status}</div>` : ''}
     ${text.trim() ? `<div class="msg-body">${html(text)}</div>` : ''}
     ${diktatSentences(task).length && canSpeak() ? `<button type="button" class="primary dk-open" data-act="diktat" data-id="${task.id}">🔊 ${esc(t('dk.open'))}</button>` : ''}
-    ${ansBox}${theirs}
+    ${mine && st.done && myAns ? dkCheckHtml(task, myAns.body) : ''}${ansBox}${theirs}
     ${facit ? (isParent() || st.done
       ? `<details class="facit"><summary>${esc(t('tkFacit'))}</summary><div class="msg-body">${html(facit)}</div></details>`
       : `<p class="hint">${esc(t('tkFacitLater'))}</p>`) : ''}
@@ -3963,6 +3964,42 @@ const dkPieces = (s) => s.replace(/[.?!]$/, '').split(/,\s*/).flatMap((part) => 
   return out;
 });
 
+// ---- the diktat check: the dictation with every mistake marked, and a count per kind
+const DK_RULE = { 'nutids-r': 'nutids-r', komma: 'komma' };
+function dkCheckHtml(task, body) {
+  const list = diktatSentences(task);
+  if (!list.length || !body?.trim()) return '';
+  const r = checkDiktat(list, body);
+  const tok = (o) => {
+    const w = (x) => esc(x);
+    if (o.kind === 'ok') return w(o.right);
+    if (o.kind === 'case' || o.kind === 'sub') return `<span class="dk-err dk-${o.cat}"><s>${w(o.wrote)}</s> <b>${w(o.right)}</b></span>`;
+    if (o.kind === 'miss') return `<span class="dk-miss">${w(o.right)}</span>`;
+    return `<s class="dk-extra">${w(o.wrote)}</s>`;
+  };
+  const sent = list.map((x, i) => {
+    const ops = r.ops.filter((o) => o.s === i);
+    const n = ops.filter((o) => o.kind !== 'ok').length;
+    const html = ops.map((o) => ({ p: isPunct(o.right || o.wrote || ''), h: tok(o) }))
+      .reduce((acc, x, k) => acc + (k && !x.p ? ' ' : '') + x.h, '');
+    return `<li class="${n ? '' : 'dk-allok'}">${html}${n ? '' : ' ✓'}</li>`;
+  }).join('');
+  const order = ['nutids-r', 'stavning', 'stort', 'komma', 'punktum', 'mangler', 'ekstra'];
+  const chips = order.filter((c) => r.counts[c]).map((c) => `<span class="chip dk-c-${c}">${esc(t('dk.cat.' + c))} ${r.counts[c]}</span>`).join('');
+  const rules = [...new Set(order.filter((c) => r.counts[c] && DK_RULE[c]).map((c) => DK_RULE[c]))]
+    .map((ar) => `<button type="button" class="small" data-act="drRules" data-id="${ar}">📘 ${esc(t('dr.ar.' + ar))}</button>`).join('');
+  const nErr = Object.values(r.counts).reduce((a, b) => a + b, 0);
+  return `<div class="dk-check">
+    <h3>🔎 ${esc(t('dk.check'))} · ${esc(t('dk.wordsRight', { right: r.right, n: r.words }))}</h3>
+    ${r.paraphrase ? `<p class="hint dk-warn">⚠️ ${esc(t('dk.paraphrase'))}</p>` : ''}
+    ${nErr ? `<div class="tk-who">${chips}</div>` : `<p class="allgood">${esc(t('dk.perfect'))}</p>`}
+    <ol class="dk-sents">${sent}</ol>
+    <p class="hint">${esc(t('dk.legend'))}</p>
+    ${nErr && !r.paraphrase ? `<p class="hint">✍️ ${esc(t('dk.fixTip'))}</p>` : ''}
+    ${rules ? `<div class="acts">${rules}</div>` : ''}
+    <details class="facit"><summary>${esc(t('dk.asWritten'))}</summary><div class="msg-body">${esc(body).replace(/\n/g, '<br>')}</div></details></div>`;
+}
+
 function diktatOpen(id) {
   const task = byId(S.tasks, id);
   const list = task ? diktatSentences(task) : [];
@@ -3971,7 +4008,7 @@ function diktatOpen(id) {
     speechSynthesis.getVoices(); // wakes the voice list on some browsers
     speechSynthesis.onvoiceschanged = () => { if (S.dk && !S.dk.busy) dkDraw(); };
   }
-  S.dk = { id, list, i: 0, busy: false, slow: store('hl-dk-slow') === '1', runId: 0 };
+  S.dk = { id, list, i: 0, busy: false, slow: store('hl-dk-slow') === '1', runId: 0, typed: list.map(() => ''), mine: task.assignees.includes(uid()) };
   dkDraw();
 }
 
@@ -3992,6 +4029,8 @@ function dkDraw() {
         : `<button type="button" class="primary" data-act="dkRead">▶︎ ${esc(t('dk.read'))}</button>`}
       <button type="button" data-act="dkWhole" ${d.busy ? 'disabled' : ''}>↻ ${esc(t('dk.again'))}</button>
     </div>
+    ${d.mine ? `<label class="dk-write">${esc(t('dk.writeHere', { i: d.i + 1 }))}
+      <textarea id="dkTyped" rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off">${esc(d.typed[d.i] || '')}</textarea></label>` : ''}
     <label class="check"><input type="checkbox" id="dkSlow" ${d.slow ? 'checked' : ''}><span>${esc(t('dk.slow'))}</span></label>
     <div class="btns">
       <button type="button" data-act="dkPrev" ${d.i === 0 || d.busy ? 'disabled' : ''}>‹</button>
@@ -4001,6 +4040,8 @@ function dkDraw() {
     </div></div>`);
   const cb = document.getElementById('dkSlow');
   if (cb) cb.onchange = () => { d.slow = cb.checked; store('hl-dk-slow', cb.checked ? '1' : '0'); };
+  const ta = document.getElementById('dkTyped');
+  if (ta) { ta.oninput = () => { d.typed[d.i] = ta.value; }; if (d.busy || d.typed[d.i]) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
 }
 
 async function dkRead(wholeOnly) {
@@ -4027,6 +4068,31 @@ async function dkRead(wholeOnly) {
     await dkSay(s, r);
   }
   if (alive()) { d.busy = false; dkDraw(); }
+}
+
+// Done with the dictation: save what was typed as the answer, tick the task off and show the check
+async function dkFinish() {
+  const d = S.dk;
+  S.dk = null;
+  if (canSpeak()) speechSynthesis.cancel();
+  const tk = d && byId(S.tasks, d.id);
+  if (!tk) return closeDialog();
+  const typed = d.typed.some((x) => x.trim());
+  if (d.mine && typed) {
+    const body = d.typed.map((x, i) => `${i + 1}. ${x.trim()}`).join('\n');
+    const { data, error } = await sb.from('task_answers').upsert({ task_id: tk.id, user_id: uid(), body, updated_at: new Date().toISOString() }).select().single();
+    if (error) toast(t('ls.notSaved'), true);
+    else S.answers = [...(S.answers || []).filter((a) => !(a.task_id === tk.id && a.user_id === uid())), data];
+    if (!studyDone(tk, uid())) {
+      const { data: dn } = await sb.from('task_done').insert({ task_id: tk.id, period: taskState(tk).period, done_on: today() }).select().single();
+      if (dn) S.done = [...S.done, dn];
+    }
+    render();
+    openDialog(`<div class="form school-read"><h2>${esc(taskTitle(tk))}</h2>${dkCheckHtml(tk, body)}
+      <div class="btns"><button type="button" data-act="openTask" data-id="${tk.id}">${esc(t('tkOpen'))}</button><span class="grow"></span><button type="button" class="primary" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
+    return;
+  }
+  taskDialog(tk);
 }
 
 function openDialog(html) {
@@ -4352,7 +4418,7 @@ const ACTIONS = {
   dkStop: () => { const d = S.dk; if (!d) return; d.runId++; speechSynthesis.cancel(); d.busy = false; dkDraw(); },
   dkNext: () => { const d = S.dk; if (!d) return; d.i = Math.min(d.i + 1, d.list.length - 1); dkDraw(); },
   dkPrev: () => { const d = S.dk; if (!d) return; d.i = Math.max(d.i - 1, 0); dkDraw(); },
-  dkDone: () => { const d = S.dk; S.dk = null; if (canSpeak()) speechSynthesis.cancel(); const tk = d && byId(S.tasks, d.id); if (tk) taskDialog(tk); else closeDialog(); },
+  dkDone: () => dkFinish(),
   studyWho: (id) => { S.studyWho = id; render(); },
   lsSubj: (s) => { S.lsSubj = s || null; S.lsRef = null; S.lsDraft = ''; S.tab = 'lessons'; render(); window.scrollTo(0, 0); },
   // "Carl|Dansk" from a school plan in Planlæg

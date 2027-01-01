@@ -788,3 +788,18 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .ls-donelink { padding: 0; text-align: left; }
 .dr-go { display: inline-block; margin: 2px 0; padding: 4px 12px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
 .msg-body a { color: var(--accent); font-weight: 600; }
+/* Diktat check */
+.dk-check { margin: 10px 0; }
+.dk-check h3 { margin: 0 0 6px; font-size: 1rem; }
+.dk-sents { padding-left: 1.4em; margin: 8px 0; line-height: 1.9; }
+.dk-sents li { margin-bottom: 4px; }
+.dk-sents li.dk-allok { color: var(--ok); }
+.dk-err { background: color-mix(in srgb, var(--danger) 16%, transparent); border-radius: 4px; padding: 0 3px; }
+.dk-err s { color: var(--danger); opacity: .85; }
+.dk-err b { color: var(--ink); }
+.dk-err.dk-nutids-r { background: color-mix(in srgb, var(--gold) 30%, transparent); }
+.dk-miss { border-bottom: 2px dashed var(--danger); padding: 0 2px; color: var(--ink); font-weight: 700; }
+.dk-extra { color: var(--danger); opacity: .8; }
+.dk-warn { color: var(--danger); }
+.dk-write { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; font-weight: 700; }
+.dk-write textarea { font: inherit; font-size: 1.1rem; font-weight: 400; width: 100%; }
