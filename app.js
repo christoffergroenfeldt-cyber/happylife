@@ -15,7 +15,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '77'; // keep in step with CACHE in sw.js
+const APP_VERSION = '78'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3846,7 +3846,18 @@ function subjFromLesson(title) {
 }
 function lessonsFor(who, d) {
   const src = who === uid() && !isParent() ? (S.myLessons || []) : lessons().filter((ev) => (ev.people || []).includes(memberName(who)));
-  return src.filter((ev) => occursOn(ev, d)).sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
+  const on = src.filter((ev) => occursOn(ev, d));
+  // The calendar only reaches a few weeks ahead for one-off lessons (Matematik comes that way).
+  // Past that, on a school day, a one-off lesson seen at least twice on the same weekday repeats.
+  const singles = src.filter((ev) => !ev.every_weeks && !ev.yearly);
+  const horizon = singles.reduce((m, ev) => (ev.start_date > m ? ev.start_date : m), '');
+  if (on.length && d > horizon) {
+    const dow = isoDow(d), seen = {};
+    singles.filter((ev) => isoDow(ev.start_date) === dow).forEach((ev) => { (seen[ev.title] ||= []).push(ev); });
+    Object.entries(seen).filter(([title, list]) => list.length >= 2 && !on.some((ev) => ev.title === title))
+      .forEach(([, list]) => on.push(list.at(-1)));
+  }
+  return on.sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
 }
 const qOn = (who, d) => (S.questions || []).filter((q) => q.user_id === who && q.on_date === d);
 const qSubjects = (who, d) => [...new Set([...lessonsFor(who, d).map((ev) => subjFromLesson(ev.title)).filter(Boolean), ...qOn(who, d).map((q) => q.subject)])];
@@ -3913,7 +3924,18 @@ async function qSave() {
     .select().single();
   if (error) return toast(t('ls.notSaved'), true);
   S.questions = [...(S.questions || []).filter((x) => x.id !== data.id), data];
-  closeDialog(); render();
+  closeDialog();
+  await qAutoTick(box.dataset.date);
+  render();
+}
+// All of a day's subjects have a question → tick off the reminder task the evening before
+async function qAutoTick(d) {
+  const need = qSubjects(uid(), d);
+  if (!need.length || need.some((s) => !qOn(uid(), d).some((q) => q.subject === s))) return;
+  const tk = (S.tasks || []).find((x) => x.title.startsWith('❓') && x.assignees.includes(uid()) && x.due_date === addDays(d, -1) && !studyDone(x, uid()));
+  if (!tk) return;
+  const { data } = await sb.from('task_done').insert({ task_id: tk.id, period: taskState(tk).period, done_on: today() }).select().single();
+  if (data) { S.done = [...S.done, data]; toast(`✓ ${tk.title}${tk.points ? ` · +${tk.points} ⭐` : ''}`); }
 }
 
 // ---- the page
