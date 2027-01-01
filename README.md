@@ -192,6 +192,10 @@ Repository secrets (**Settings → Secrets and variables → Actions**):
 | `supabase/functions/login-code/index.ts` | Edge Function that redeems login codes |
 | `tests/remind.test.mjs` | Tests for the reminder and price-push rules: `node --test tests/remind.test.mjs` |
 | `tests/price-watch.test.mjs` | Database tests for the price watch (PGlite) |
+| `rules.js` | Huskeregler (spelling rules) per Øvelser area |
+| `dkcheck.js` | The diktat check: lines up what the child wrote against the dictation, mistakes by kind |
+| `school/drills-dansk.json` | Øvelser content (loaded into `drills`) |
+| `tests/drills.test.mjs`, `tests/dkcheck.test.mjs` | Lektier tests: Øvelser, chat, answers, questions, my_lessons (PGlite); the diktat check |
 
 ## Ideas for later
 - Push notifications when a moment is due (the `remind` function can do this the same way)
