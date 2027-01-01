@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '68'; // keep in step with CACHE in sw.js
+const APP_VERSION = '69'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3763,9 +3763,9 @@ function lsAttemptDlg(id) {
     <h2>${d?.kind === 'check' ? '🎯' : '✏️'} ${esc(d?.title || '')}</h2>
     <p class="meta">${esc(memberName(a.user_id))} · ${esc(lsWhen(a.created_at))} · <b>${a.score} / ${a.total} (${drPct(a.score, a.total)}%)</b></p>
     ${areas ? `<div class="tk-who">${areas}</div>` : ''}
+    ${noPicks ? `<p class="hint">${esc(t('ls.noPicks', { name: memberName(a.user_id) }))}</p>` : ''}
     ${known.length ? `<h3>${esc(t('ls.mistakes', { n: a.total - a.score }))}</h3><ul class="dr-review">${known.map(drWrongLi).join('')}</ul>`
       : a.score === a.total ? `<p class="allgood">${esc(t('ls.noWrong'))}</p>` : ''}
-    ${noPicks ? `<p class="hint">${esc(t('ls.noPicks', { name: memberName(a.user_id) }))}</p>` : ''}
     ${missing > 0 ? `<p class="hint">${esc(t('ls.oldRound'))}</p>` : ''}
     ${right.length ? `<details class="facit"><summary>${esc(t('ls.rightOnes', { n: right.length }))}</summary><ul class="dr-review">${right.map((x) => `<li><b>${esc(x.q.replace('___', '…'))}</b><br><span class="ok">✓ ${esc(x.chosen)}</span></li>`).join('')}</ul></details>` : ''}
     <div class="btns">${isParent() ? `<button type="button" data-act="lsAboutTry" data-id="${a.id}">💬 ${esc(t('ls.aboutTry'))}</button>` : ''}
