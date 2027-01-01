@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '70'; // keep in step with CACHE in sw.js
+const APP_VERSION = '71'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -1482,12 +1482,47 @@ function tickBox(task, done, can) {
 
 // Read a task: its text, and the answers after a line "FACIT" (parents always,
 // a child once the task is ticked off)
+// A task's text with what it points at made tappable: web links open in a new tab,
+// "… → Øvelser → Komma" becomes a button that starts that exercise set, and Grammatip's
+// "Træn selv" paths open Træn selv (Grammatip has no links straight to one exercise)
+const GRAMMATIP_FREE = 'https://www.grammatip.com/student/free-exercises';
+function taskText(x) {
+  const titles = (S.drills || []).map((d) => ({ d, key: esc(d.title).toLowerCase() })).sort((a, b) => b.key.length - a.key.length);
+  const go = (d) => `<button type="button" class="dr-go" data-act="drStart" data-id="${d.id}">▶ ${esc(d.title)}</button>`;
+  const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
+  return esc(x.trim())
+    // "• Stumme bogstaver: https://…" → the name is the link
+    .replace(/(^|\n)• ([^:\n]+): (https?:\/\/[^\s<]+)/g, (m, nl, name, url) => `${nl}• ${ext(url, name)}`)
+    // "Grammatip (https://…)" → a link named Grammatip
+    .replace(/([A-ZÆØÅ][\wæøåÆØÅ' ]+) \((https?:\/\/[^\s<)]+)\)/g, (m, name, url) => ext(url, name))
+    // any other bare address
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}${ext(url, url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}`)
+    // Grammatip "Træn selv" lines
+    .replace(/(^|\n)• ((?:Dansk grammatik|Dansk stavning|Læseprøven)[^\n]*)/g, (m, nl, path) => `${nl}• ${ext(GRAMMATIP_FREE, path)}`)
+    // the app's own exercise sets
+    .replace(/(?:(Åbn appen|Bagefter i appen:?|Appen|appen:?)\s*(?:→\s*)?)?(?:📚 Lektier → 📖 Dansk → ✏️ Øvelser og huskeregler → )?Øvelser → (?:🎯 )?([^\n.(,<]+)/g, (m, pre, names) => {
+      const lead = /^Bagefter/.test(pre || '') ? 'Bagefter: ' : '';
+      const tail = /\s$/.test(names) ? ' ' : '';
+      let rest = names.trim();
+      const found = [];
+      for (;;) {
+        const hit = titles.find((x) => rest.toLowerCase().startsWith(x.key));
+        if (!hit) break;
+        found.push(hit.d);
+        rest = rest.slice(hit.key.length).replace(/^\s*(?:og|,)\s*/i, '');
+      }
+      if (!found.length) return `${lead}<button type="button" class="dr-go" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}</button> → ${names.trim()}${tail}`;
+      return `${lead}${found.map(go).join(' ')}${rest ? ` ${rest}` : ''}${tail}`;
+    })
+    .replace(/\n/g, '<br>');
+}
+
 function taskDialog(task) {
   const st = taskState(task);
   const school = isSchoolTask(task);
   const [text, ...rest] = (task.notes || '').split(/^FACIT[ \t]*$/m);
   const facit = rest.join('\n').trim();
-  const html = (x) => esc(x.trim()).replace(/\n/g, '<br>');
+  const html = (x) => taskText(x);
   const mine = taskMine(task, st);
   const doneMe = st.doneByMe || (st.done && st.kind !== 'assigned');
   const meta = [task.due_date && task.recurrence === 'once' ? `${cap(weekdayName(task.due_date))} ${fmtDate(task.due_date, getLang())}` : recLabel(task)];
@@ -4005,7 +4040,7 @@ function closeDialog() { if (dialog.open) dialog.close(); dialog.innerHTML = '';
 const byId = (list, id, key = 'id') => list.find((x) => x[key] === id);
 
 const ACTIONS = {
-  tab: (id) => { S.tab = id; render(); window.scrollTo(0, 0); },
+  tab: (id) => { closeDialog(); S.tab = id; render(); window.scrollTo(0, 0); },
   openDone: () => { if (S.tab !== 'done') S.doneBack = S.tab; S.tab = 'done'; render(); window.scrollTo(0, 0); },
   lang: (id) => {
     store('hl-lang', id); setLang(id); render();
