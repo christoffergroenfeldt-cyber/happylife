@@ -15,7 +15,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '76'; // keep in step with CACHE in sw.js
+const APP_VERSION = '77'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -3670,7 +3670,8 @@ async function drAutoTick() {
 const schoolPlanIds = () => new Set((S.plans || []).filter((p) => p.school).map((p) => p.id));
 const isSchoolTask = (task) => !!task.plan_id && schoolPlanIds().has(task.plan_id);
 const subjectOf = (task) => { const p = byId(S.plans, task.plan_id); return (p?.title || '').split('·').pop().trim(); };
-const SUBJ_ICON = { Dansk: '📖', Matematik: '➗', Engelsk: '💂', Fransk: '🗼', Naturfag: '🔬', Historie: '🏛️' };
+const SUBJ_ICON = { Dansk: '📖', Matematik: '➗', Engelsk: '💂', Fransk: '🗼', Naturfag: '🔬', Historie: '🏛️',
+  Biologi: '🧬', Geografi: '🌍', 'Fysik/kemi': '⚗️', Billedkunst: '🎨', Tysk: '🥨', Kristendom: '⛪', Samfundsfag: '🗳️', Musik: '🎵' };
 const SUBJ_ORDER = Object.keys(SUBJ_ICON);
 const subjIcon = (s) => SUBJ_ICON[s] || '📚';
 const subjSort = (a, b) => ((SUBJ_ORDER.indexOf(a) + 1) || 99) - ((SUBJ_ORDER.indexOf(b) + 1) || 99) || a.localeCompare(b);
@@ -3853,7 +3854,7 @@ function qNextDay(who) {
   for (let i = 1; i <= 14; i++) { const d = addDays(today(), i); if (lessonsFor(who, d).length) return d; }
   return null;
 }
-const qDayLabel = (d) => (d === addDays(today(), 1) ? t('td.tomorrow') : cap(weekdayName(d))) + ` ${fmtDate(d, getLang())}`;
+const qDayLabel = (d) => (d === addDays(today(), 1) ? t('td.tomorrow').toLowerCase() : weekdayName(d)) + ` ${fmtDate(d, getLang())}`;
 
 function qCard(who, { compact = false } = {}) {
   const mine = who === uid();
