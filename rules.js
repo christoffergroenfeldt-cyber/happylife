@@ -5,10 +5,11 @@ export const RULES = {
   'nutids-r': {
     icon: '⏱️',
     rules: [
+      { h: 'To udsagnsord i samme sætning: 3 trin', t: '1) Find alle udsagnsordene og sæt streg under dem. 2) Se på ordet lige før hvert af dem: står der at, kan, skal, vil, må, bør, tør eller gider, er det at-formen – ingen r. Der kan godt stå et lille ord imellem (vil gerne blive, skal nok huske). Står der en person (jeg, han, man, læreren), er det nutid – r. 3) I tvivl: sæt "spise" ind. Du kan ikke høre r\'et, når du taler, så lyt ikke efter det.', ex: ['✓ Han prøver at huske det, når han skriver.', '✓ Min søster spørger, om hun må låne min cykel.', '✓ Vi vil gerne blive, fordi det regner.', '✗ Hun skal nok husker det.'] },
       { h: 'Nutid har r – at-formen har ikke', t: 'Udsagnsord i nutid ender på -r. Navnemåden (at-formen) har intet r.', ex: ['✓ Jeg lærer fransk.', '✓ Jeg vil gerne lære fransk.'] },
       { h: 'Jeg-testen', t: 'Kan du sætte "jeg" foran ordet, skal det have r. Kan du sætte "at" foran, skal det ikke.', ex: ['jeg kører → han kører', 'at køre → vi skal køre'] },
       { h: 'Spise-testen', t: 'Skift ordet ud med "spise" eller "løbe". Siger du "spiser", skal der r på. Siger du "spise", skal der ikke.', ex: ['Han (spiser) lærer ikke noget → lærer', 'Hun begynder at (spise) kede sig → kede'] },
-      { h: 'Efter kan, skal, vil, må, bør, tør', t: 'Efter de små hjælpeudsagnsord kommer navnemåden – uden r.', ex: ['✓ Du skal huske det.', '✗ Du skal husker det.'] },
+      { h: 'Efter kan, skal, vil, må, bør, tør, gider', t: 'Efter de små hjælpeudsagnsord kommer navnemåden – uden r. Også når der står et ord imellem: vil gerne, skal nok, kan ikke.', ex: ['✓ Du skal huske det.', '✗ Du skal husker det.'] },
       { h: 'Pas på: en lærer', t: 'Navneordet "en lærer" (personen) staves ligesom udsagnsordet "han lærer". Tjek om det er en person eller en handling.', ex: ['Læreren lærer os fransk.'] },
     ],
   },

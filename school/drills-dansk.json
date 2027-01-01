@@ -1627,6 +1627,429 @@
      "w": "at ligge – lå – ligget."
     }
    ]
+  },
+  {
+   "ext": "dansk-nutids-r2",
+   "area": "nutids-r",
+   "title": "Nutids-r: to udsagnsord",
+   "sort": 8,
+   "intro": "Her er der to udsagnsord i hver sætning. 1) Find udsagnsordene. 2) Står der at, kan, skal, vil, må, bør, tør eller gider lige foran (måske med et lille ord imellem)? Så ingen r. Står der en person (jeg, han, man …)? Så r. 3) I tvivl: sæt \"spise\" ind.",
+   "items": [
+    {
+     "q": "Han ___ om han må ___ med til stranden.",
+     "o": [
+      "spørger … komme",
+      "spørge … komme",
+      "spørger … kommer"
+     ],
+     "w": "han spørger (nutid) – må komme (efter må: ingen r)."
+    },
+    {
+     "q": "Jeg ___ at ___ mine lektier før aftensmaden.",
+     "o": [
+      "prøver … lave",
+      "prøve … lave",
+      "prøver … laver"
+     ],
+     "w": "jeg prøver (nutid) – at lave (at foran: ingen r)."
+    },
+    {
+     "q": "Hun ___ ikke at ___ alene hjem.",
+     "o": [
+      "gider … gå",
+      "gide … gå",
+      "gider … går"
+     ],
+     "w": "hun gider (nutid) – at gå (at foran: ingen r)."
+    },
+    {
+     "q": "Vi skal ___ tidligt, fordi toget ___ kl. 7.",
+     "o": [
+      "køre … kører",
+      "kører … kører",
+      "køre … køre"
+     ],
+     "w": "skal køre (efter skal: ingen r) – toget kører (nutid)."
+    },
+    {
+     "q": "Når min bror ___ hjem, vil han ___ computer.",
+     "o": [
+      "kommer … spille",
+      "komme … spille",
+      "kommer … spiller"
+     ],
+     "w": "min bror kommer (nutid) – vil spille (efter vil: ingen r)."
+    },
+    {
+     "q": "Det er sjovt at ___, når man ___ hurtigt ned ad bakken.",
+     "o": [
+      "cykle … cykler",
+      "cykler … cykler",
+      "cykle … cykle"
+     ],
+     "w": "at cykle (ingen r) – man cykler (man spiser: r)."
+    },
+    {
+     "q": "Læreren ___ os om at ___ teksten igen.",
+     "o": [
+      "beder … læse",
+      "bede … læse",
+      "beder … læser"
+     ],
+     "w": "læreren beder (nutid) – at læse (at foran: ingen r)."
+    },
+    {
+     "q": "Kan du ___ mig, hvad klokken ___?",
+     "o": [
+      "fortælle … er",
+      "fortæller … er",
+      "fortælle … være"
+     ],
+     "w": "kan fortælle (efter kan: ingen r) – klokken er (nutid af at være)."
+    },
+    {
+     "q": "Min mor ___, at jeg skal ___ mere vand.",
+     "o": [
+      "siger … drikke",
+      "sige … drikke",
+      "siger … drikker"
+     ],
+     "w": "min mor siger (nutid) – skal drikke (efter skal: ingen r)."
+    },
+    {
+     "q": "Hvis du ___ dig, kan du godt ___ bussen.",
+     "o": [
+      "skynder … nå",
+      "skynde … nå",
+      "skynder … når"
+     ],
+     "w": "du skynder dig (nutid) – kan nå (efter kan: ingen r)."
+    },
+    {
+     "q": "Han ___ at ___ en hund til sin fødselsdag.",
+     "o": [
+      "håber … få",
+      "håbe … få",
+      "håber … får"
+     ],
+     "w": "han håber (nutid) – at få (at foran: ingen r)."
+    },
+    {
+     "q": "Hun begynder at ___ sig, når hun ___ på bussen.",
+     "o": [
+      "kede … venter",
+      "keder … venter",
+      "kede … vente"
+     ],
+     "w": "at kede sig (ingen r) – hun venter (nutid)."
+    },
+    {
+     "q": "Vi ___ lige at spise, før filmen ___.",
+     "o": [
+      "når … begynder",
+      "nå … begynder",
+      "når … begynde"
+     ],
+     "w": "vi når (nutid af at nå) – filmen begynder (nutid)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Jeg glemmer altid at tage min madpakke med.",
+      "Jeg glemme altid at tage min madpakke med.",
+      "Jeg glemmer altid at tager min madpakke med."
+     ],
+     "w": "jeg glemmer (nutid) – at tage (at foran: ingen r)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Du må gerne låne min cykel, hvis du passer på den.",
+      "Du må gerne låner min cykel, hvis du passer på den.",
+      "Du må gerne låne min cykel, hvis du passe på den."
+     ],
+     "w": "må gerne låne (ord imellem – stadig ingen r) – du passer (nutid)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Vi har tænkt os at blive hjemme, fordi det regner.",
+      "Vi har tænkt os at bliver hjemme, fordi det regner.",
+      "Vi har tænkt os at blive hjemme, fordi det regne."
+     ],
+     "w": "at blive (ingen r) – det regner (nutid)."
+    },
+    {
+     "q": "Hvilken sætning er skrevet rigtigt?",
+     "o": [
+      "Han skal nok huske at ringe, når han lander.",
+      "Han skal nok husker at ringe, når han lander.",
+      "Han skal nok huske at ringer, når han lander."
+     ],
+     "w": "skal nok huske (ord imellem – ingen r) – at ringe – han lander (nutid)."
+    },
+    {
+     "q": "Min lillebror vil altid ___ med, når vi ___ fodbold.",
+     "o": [
+      "være … spiller",
+      "være … spille",
+      "er … spiller"
+     ],
+     "w": "vil altid være (ord imellem – ingen r) – vi spiller (nutid)."
+    },
+    {
+     "q": "Hun vil gerne ___ med i koret, fordi hun ___ at synge.",
+     "o": [
+      "være … elsker",
+      "er … elsker",
+      "være … elske"
+     ],
+     "w": "vil gerne være (ingen r) – hun elsker (nutid)."
+    },
+    {
+     "q": "De ___ tit at ___ farvel.",
+     "o": [
+      "glemmer … sige",
+      "glemme … sige",
+      "glemmer … siger"
+     ],
+     "w": "de glemmer (nutid) – at sige (at foran: ingen r)."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-udsagnsord",
+   "area": "boejning",
+   "title": "Udsagnsord: former",
+   "sort": 9,
+   "intro": "Et udsagnsord har fire former: at spise – spiser – spiste – har spist. I ordbogen slår du op under at-formen.",
+   "items": [
+    {
+     "q": "I går ___ vi til stranden.",
+     "o": [
+      "cyklede",
+      "cyklet",
+      "cykle"
+     ],
+     "w": "at cykle – cykler – cyklede – har cyklet. 'I går' = datid."
+    },
+    {
+     "q": "Hun har ___ hele dagen.",
+     "o": [
+      "arbejdet",
+      "arbejdede",
+      "arbejde"
+     ],
+     "w": "Efter 'har' kommer førnutid: har arbejdet."
+    },
+    {
+     "q": "Søen ___ til i nat.",
+     "o": [
+      "frøs",
+      "fryser",
+      "frosset"
+     ],
+     "w": "at fryse – fryser – frøs – er frosset. 'I nat' = datid."
+    },
+    {
+     "q": "Du vil tjekke 'gik' i ordbogen. Hvad slår du op?",
+     "o": [
+      "gå",
+      "gik",
+      "gået"
+     ],
+     "w": "Man slår udsagnsord op i navnemåden (at-formen): at gå.",
+     "a": "ordbog"
+    },
+    {
+     "q": "Du vil tjekke 'skrev' i ordbogen. Hvad slår du op?",
+     "o": [
+      "skrive",
+      "skrev",
+      "skrevet"
+     ],
+     "w": "Navnemåden: at skrive – skrev – skrevet.",
+     "a": "ordbog"
+    },
+    {
+     "q": "Du vil tjekke 'lå' i ordbogen. Hvad slår du op?",
+     "o": [
+      "ligge",
+      "lægge",
+      "lå"
+     ],
+     "w": "lå er datid af at ligge (ligger – lå – har ligget).",
+     "a": "ordbog"
+    },
+    {
+     "q": "Han ___ sig over, at de vandt.",
+     "o": [
+      "glædede",
+      "glædet",
+      "glæde"
+     ],
+     "w": "at glæde – glæder – glædede – har glædet. Datid ender på -ede."
+    },
+    {
+     "q": "Vi har ___ på bussen i en halv time.",
+     "o": [
+      "ventet",
+      "ventede",
+      "vente"
+     ],
+     "w": "Efter 'har': har ventet."
+    },
+    {
+     "q": "Hun ___ brevet i går aftes.",
+     "o": [
+      "skrev",
+      "skrevet",
+      "skrive"
+     ],
+     "w": "Datid: skrev. 'skrevet' bruges efter har."
+    },
+    {
+     "q": "Min far ___ altid kaffe om morgenen.",
+     "o": [
+      "drikker",
+      "drikke",
+      "drak"
+     ],
+     "w": "Noget man gør hver dag = nutid med r: drikker."
+    },
+    {
+     "q": "Sidste sommer ___ vi en stor fisk.",
+     "o": [
+      "fangede",
+      "fanget",
+      "fange"
+     ],
+     "w": "at fange – fangede – har fanget."
+    },
+    {
+     "q": "Har du ___ din jakke igen?",
+     "o": [
+      "glemt",
+      "glemte",
+      "glemme"
+     ],
+     "w": "Efter 'har': har glemt."
+    },
+    {
+     "q": "Hvilken række er rigtig?",
+     "o": [
+      "at spise – spiser – spiste – har spist",
+      "at spise – spiser – spist – har spiste",
+      "at spise – spiste – spiser – har spist"
+     ],
+     "w": "navnemåde – nutid – datid – førnutid."
+    }
+   ]
+  },
+  {
+   "ext": "dansk-ad-nogen",
+   "area": "forveksling",
+   "title": "Ad/af – nogen/nogle",
+   "sort": 12,
+   "intro": "ad = vej og retning (op ad, ned ad, grine ad). af = hvem, hvad noget er lavet af. nogen = spørgsmål, efter ikke, én ukendt. nogle = et vist antal (nogle få).",
+   "items": [
+    {
+     "q": "Vi gik ___ den smalle sti.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "ad bruges om vej og retning."
+    },
+    {
+     "q": "Kagen er bagt ___ min mormor.",
+     "o": [
+      "af",
+      "ad"
+     ],
+     "w": "af fortæller, hvem der har gjort det."
+    },
+    {
+     "q": "Alle grinede ___ hans sjove hat.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "Man griner ad noget."
+    },
+    {
+     "q": "Hun løb op ___ bakken.",
+     "o": [
+      "ad",
+      "af"
+     ],
+     "w": "op ad / ned ad = retning langs noget."
+    },
+    {
+     "q": "Bordet er lavet ___ egetræ.",
+     "o": [
+      "af",
+      "ad"
+     ],
+     "w": "af fortæller, hvad noget er lavet af."
+    },
+    {
+     "q": "Jeg er træt ___ at vente.",
+     "o": [
+      "af",
+      "ad"
+     ],
+     "w": "træt af – fast udtryk med af."
+    },
+    {
+     "q": "Er der ___, der har set min telefon?",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "I spørgsmål bruges nogen."
+    },
+    {
+     "q": "Jeg har købt ___ nye bøger.",
+     "o": [
+      "nogle",
+      "nogen"
+     ],
+     "w": "Kan du sige 'nogle få'? Så er det nogle."
+    },
+    {
+     "q": "Vi så ikke ___ dyr i skoven.",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "Efter ikke bruges nogen."
+    },
+    {
+     "q": "___ af eleverne var syge i dag.",
+     "o": [
+      "Nogle",
+      "Nogen"
+     ],
+     "w": "Et vist antal i en almindelig sætning: nogle."
+    },
+    {
+     "q": "Har du ___ penge med?",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "I spørgsmål bruges nogen."
+    },
+    {
+     "q": "Der står ___ og venter ved døren.",
+     "o": [
+      "nogen",
+      "nogle"
+     ],
+     "w": "Om én ukendt person bruges nogen."
+    }
+   ]
   }
  ]
 }
