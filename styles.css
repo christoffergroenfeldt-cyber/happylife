@@ -749,3 +749,34 @@ button.task-open { background: none; border: 0; padding: 0; text-align: left; fo
 .dk-open { margin: 10px 0; width: 100%; }
 .dk-big { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin: 10px 0; }
 .dk-big button { padding: 16px 10px; font-size: 1.05rem; }
+
+/* Tasks: an empty box = not done (tap to finish); green ✓ = done. A box that isn't yours is dimmed. */
+.tick { flex: none; border-radius: 8px; cursor: pointer; }
+.tick.on { color: #fff; }
+.tick.ro { display: inline-flex; align-items: center; justify-content: center; cursor: default; opacity: .55; border-style: dashed; }
+.tick.ro.on { opacity: 1; border-style: solid; }
+.pick.on { font-size: 1rem; }
+.row.mytask.is-late { border-left: 4px solid var(--danger); }
+.row .late, b.late { color: var(--danger); }
+.tk-who { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.tabs .ico { position: relative; margin: 0 auto; }
+.nav-badge { position: absolute; top: -4px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .7rem; line-height: 18px; font-weight: 700; }
+.pt-seg { margin-bottom: 10px; }
+.ls-subj-head { display: flex; gap: 12px; align-items: center; padding: 12px 14px; }
+.ls-subj-head .st-ic { font-size: 2rem; }
+.ls-subj-head h2 { margin: 0 0 4px; }
+.ls-subj-head .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.ls-chips { margin-top: 6px; }
+.ls-chat { margin-top: 18px; padding: 12px 14px; }
+.ls-chat h2 { margin-top: 0; }
+.ls-msgs { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.ls-msg { max-width: 85%; align-self: flex-start; background: var(--line); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
+.ls-msg.me { align-self: flex-end; background: var(--accent-soft); border-radius: 14px 14px 4px 14px; }
+.ls-who { font-size: .75rem; color: var(--muted); margin-bottom: 2px; }
+.ls-body { white-space: normal; overflow-wrap: anywhere; }
+.ls-ref { display: block; background: none; border: 0; padding: 0 0 4px; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 600; text-align: left; cursor: pointer; }
+.ls-form { display: flex; flex-direction: column; gap: 8px; }
+.ls-form textarea { width: 100%; font: inherit; }
+.ls-form .primary { align-self: flex-end; }
+.ls-refbar { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; background: var(--accent-soft); border-radius: 8px; padding: 4px 4px 4px 10px; }
+.dr-review .bad { color: var(--danger); font-weight: 700; }

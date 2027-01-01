@@ -2637,3 +2637,43 @@ create policy da_insert on drill_attempts for insert
     and exists (select 1 from drills d where d.id = drill_id and d.family_id = my_family()));
 revoke all on drill_attempts from anon, authenticated;
 grant select, insert on drill_attempts to authenticated;
+
+-- ---------------------------------------------------------------- Lektier: chat per subject
+-- Feedback between parents and a child, one thread per subject (plans.title after '·').
+-- A message may point at a task; read_by lists who has seen it.
+create table if not exists lesson_msgs (
+  id         uuid primary key default gen_random_uuid(),
+  family_id  uuid not null default my_family() references families on delete cascade,
+  child      uuid not null references auth.users on delete cascade,
+  subject    text not null check (length(subject) between 1 and 60),
+  task_id    uuid references tasks on delete set null,
+  author     uuid not null default auth.uid() references auth.users on delete cascade,
+  body       text not null check (length(btrim(body)) between 1 and 2000),
+  read_by    uuid[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+create index if not exists lesson_msgs_thread on lesson_msgs(child, subject, created_at);
+alter table lesson_msgs enable row level security;
+drop policy if exists lm_select on lesson_msgs;
+create policy lm_select on lesson_msgs for select
+  using (family_id = my_family() and (i_am_parent() or child = auth.uid()));
+drop policy if exists lm_insert on lesson_msgs;
+create policy lm_insert on lesson_msgs for insert
+  with check (author = auth.uid() and family_id = my_family() and (i_am_parent() or child = auth.uid())
+    and all_in_my_family(array[child]));
+revoke all on lesson_msgs from anon, authenticated;
+grant select, insert on lesson_msgs to authenticated;
+
+-- mark a thread as read by me
+create or replace function lesson_read(p_child uuid, p_subject text) returns int
+language sql security definer set search_path = public as $$
+  with u as (
+    update lesson_msgs set read_by = array_append(read_by, auth.uid())
+     where family_id = my_family() and child = p_child and subject = p_subject
+       and not (auth.uid() = any(read_by)) and author <> auth.uid()
+       and (i_am_parent() or p_child = auth.uid())
+    returning 1)
+  select count(*)::int from u;
+$$;
+revoke all on function lesson_read(uuid, text) from public, anon;
+grant execute on function lesson_read(uuid, text) to authenticated;

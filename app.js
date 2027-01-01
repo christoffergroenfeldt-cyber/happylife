@@ -14,7 +14,7 @@ const ROLES = ['child', 'mother', 'father', 'husband', 'wife'];
 const ITEM_ROLES = ['all', ...ROLES];
 const PARENT = ['mother', 'father'];
 const HOUSE_ROLES = ['child', 'mother', 'father']; // who sees house chores
-const APP_VERSION = '65'; // keep in step with CACHE in sw.js
+const APP_VERSION = '66'; // keep in step with CACHE in sw.js
 
 // Get the newest version: update the service worker, drop cached files, reload
 async function hardRefresh() {
@@ -161,6 +161,9 @@ async function loadAll() {
   ]);
   S.drills = dr.error ? [] : dr.data;
   S.drillTries = da.error ? [] : da.data;
+  // Lektier: chat per subject (a missing table just means an older database)
+  const lm = await sb.from('lesson_msgs').select('*').order('created_at');
+  S.lessonMsgs = lm.error ? [] : lm.data;
   Object.assign(S, { fdOrder: fd.data?.turn_order || [], fdIdeas: fdIdeas.data || [], fdWeeks: fdWeeks.data || [] });
   if (isParent()) {
     const td = today();
@@ -351,8 +354,13 @@ function render() {
   setLang(store('hl-lang') || getLang());
   if (!S.session) return renderAuth();
   if (!S.me) return renderSetup();
-  const tabs = ['today', 'tasks', ...(isParent() ? ['plan'] : []), ...(!isParent() && studyTasks(uid()).length ? ['study'] : []), 'moments', 'calendar', 'family'];
-  if (!tabs.includes(S.tab) && !(S.tab === 'prices' && S.pricesReady) && !(S.tab === 'school' && S.school) && !(S.tab === 'yearplan' && S.yearPlans?.length) && !(S.tab === 'drills' && S.drills?.length) && !(S.tab === 'study' && isParent() && studyKids().length) && S.tab !== 'done') S.tab = 'today';
+  // old tab names (links kept around the app) lead to their new home
+  const alias = { tasks: ['plan', 'tasks'], calendar: ['plan', 'cal'], study: ['lessons'] };
+  if (alias[S.tab]) { const [tb, sub] = alias[S.tab]; S.tab = tb; if (sub) S.planTab = sub; }
+  const tabs = ['today', 'plan', ...(hasLessons() ? ['lessons'] : []), 'moments', 'family'];
+  const sub = { prices: S.pricesReady, school: S.school, yearplan: S.yearPlans?.length, drills: S.drills?.length, done: true };
+  if (!tabs.includes(S.tab) && !sub[S.tab]) S.tab = 'today';
+  const nUnread = lsUnread().length;
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const icons = {
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
@@ -360,23 +368,23 @@ function render() {
     tasks: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
     plan: svg('<rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 3v3M16 3v3M4 9.5h16M8 13.5h3M8 16.5h6"/>'),
     moments: svg('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
-    study: svg('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'),
+    lessons: svg('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'),
     calendar: svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     family: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>'),
   };
-  const views = { today: viewToday, home: viewHome, tasks: viewTasks, plan: viewPlan, moments: viewMoments, calendar: viewCalendar, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, drills: viewDrills, study: viewStudy, done: viewDone };
+  const views = { today: viewToday, home: viewHome, plan: viewPlanner, lessons: viewLessons, moments: viewMoments, family: viewFamily, prices: viewPrices, school: viewSchool, yearplan: viewYearplan, drills: viewDrills, done: viewDone };
   app.innerHTML = `
     <header class="top hero hero-${S.tab === 'today' ? 'home' : S.tab}">
       <div class="hero-text">
         <h1>${esc(S.tab === 'today' ? t('hello', { name: S.me.display_name }) : t('tabs.' + S.tab))}</h1>
         <span class="fam">${esc(S.tab === 'today' ? cap(new Date().toLocaleDateString(LOCALE(), { weekday: 'long', day: 'numeric', month: 'long' })) : S.family?.name)}</span>
       </div>
-      <div class="hero-art">${S.tab === 'today' ? RAINBOW_SMALL : PAGE_ART[S.tab] || ''}</div>
+      <div class="hero-art">${S.tab === 'today' ? RAINBOW_SMALL : PAGE_ART[{ plan: 'tasks', lessons: 'today' }[S.tab] || S.tab] || ''}</div>
       <button class="icon refresh" data-act="hardRefresh" aria-label="${t('updateApp')}" title="${t('updateApp')}">↻</button></header>
     <main class="view">${views[S.tab]()}</main>
     <nav class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((k) => `
       <button data-act="tab" data-id="${k}" class="${S.tab === k ? 'on' : ''}">
-        <span class="ico">${icons[k]}</span><span>${esc(t('tabs.' + k))}</span></button>`).join('')}
+        <span class="ico">${icons[k]}${k === 'lessons' && nUnread ? `<span class="nav-badge">${nUnread}</span>` : ''}</span><span>${esc(t('tabs.' + k))}</span></button>`).join('')}
     </nav>`;
   keepChipsInView();
   schoolPoll();
@@ -792,16 +800,13 @@ function viewToday() {
   const anyTags = S.events.some((ev) => (ev.people || []).length);
   return `<div class="today-page">${head}
     ${bag}
-    ${parent ? homeworkList() : ''}
-    ${parent ? schoolLatest() : ''}
+    ${isToday && !parent ? lsToday() : ''}
     ${tasksBlock}
-    ${isToday ? studyTeaser() : ''}
+    ${isToday && parent ? lsTeaser() : ''}
     <h2>📅 ${esc(t(isToday ? 'td.program' : 'td.programTomorrow'))}</h2>${day}
-    ${parent ? schoolDay(d) : ''}
     ${isToday ? fold('who', `👨‍👩‍👧‍👦 ${esc(t('pk.whoWhat'))}`, familyTodaySection()) : ''}
     ${fold('snart', `🗓️ ${esc(t('upcoming'))}`, snart, all.length)}
     ${fdRow ? '' : famdayCard(true)}
-    ${drillsTeaser()}
     ${pricesTeaser()}
     ${parent && !anyTags ? `<p class="hint">💡 ${esc(t('td.tagHint'))}</p>` : ''}</div>`;
 }
@@ -1308,13 +1313,13 @@ function pickTile(task, st) {
   if (isHouse(task)) meta.push(lastLine(task));
   if (task.points) meta.push(`⭐ ${task.points}`);
   let btn;
-  if (st.took) btn = `<button class="pick on" data-act="untake" data-id="${task.id}" aria-label="${esc(t('pk.unpick'))}">✓</button>`;
+  if (st.took) btn = `<button class="pick on" data-act="untake" data-id="${task.id}" aria-label="${esc(t('pk.unpick'))}">📌</button>`;
   else if (st.full) btn = `<span class="chip">${esc(t('full'))}</span>`;
   else btn = `<button class="pick" data-act="take" data-id="${task.id}" aria-label="${esc(t('pk.pick'))}"></button>`;
   return `<div class="row ptile ${st.took ? 'is-mine' : ''}">
     <span class="cicon big" aria-hidden="true">${taskIcon(task)}</span>
-    <div class="body"><div class="ttl one">${esc(isHouse(task) ? byId(S.chores, task.chore_id)?.name || task.title : task.title)}</div>
-      <div class="meta one">${others.length ? others.map((u) => `<span class="chip">${esc(memberName(u))}</span>`).join('') : ''}${meta.map(esc).join(' · ')}</div></div>
+    <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><div class="ttl one">${esc(isHouse(task) ? byId(S.chores, task.chore_id)?.name || task.title : task.title)}</div>
+      <div class="meta one">${others.length ? others.map((u) => `<span class="chip">${esc(memberName(u))}</span>`).join('') : ''}${meta.map(esc).join(' · ')}</div></button>
     ${btn}</div>`;
 }
 
@@ -1330,8 +1335,8 @@ function myTaskRow(task, st) {
   return `<div class="row mytask ${st.done ? 'is-done' : ''}">
     <button class="tick ${doneMe ? 'on' : ''}" data-act="${doneMe ? 'undo' : 'done'}" data-id="${task.id}" aria-label="${esc(doneMe ? t('undo') : t('markDone'))}">${doneMe ? '✓' : ''}</button>
     <span class="cicon big" aria-hidden="true">${taskIcon(task)}</span>
-    ${task.notes ? `<button type="button" class="body task-open" data-act="openTask" data-id="${task.id}">` : '<div class="body">'}<div class="ttl one">${esc(taskTitle(task))}</div>
-      <div class="meta one">${task.notes ? `<b>${esc(t('tkOpen'))} ›</b> · ` : ''}${meta.map(esc).join(' · ')}</div>${task.notes ? '</button>' : '</div>'}
+    <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><div class="ttl one">${esc(taskTitle(task))}</div>
+      <div class="meta one">${task.notes ? `<b>${esc(t('tkOpen'))} ›</b> · ` : ''}${meta.map(esc).join(' · ')}</div></button>
     ${st.kind === 'open' && st.took && !st.done ? `<button class="icon" data-act="untake" data-id="${task.id}" aria-label="${esc(t('pk.unpick'))}">✕</button>` : ''}
   </div>`;
 }
@@ -1447,31 +1452,75 @@ function manageRow(task) {
     : st.kind === 'assigned' ? task.assignees.map(memberName).join(', ')
     : task.roles.map((r) => t('roles.' + r)).join(', ');
   const meta = [task.recurrence === 'once' && task.due_date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : recLabel(task), who];
-  if (st.done && task.recurrence === 'once') meta.unshift('✓');
   if (task.points) meta.push(`⭐ ${task.points}`);
-  return `<button type="button" class="row mrow" data-act="${task.notes ? 'openTask' : 'editTask'}" data-id="${task.id}">
+  return `<div class="row mrow mytask ${taskDoneAll(task, st) ? 'is-done' : ''}">${taskBox(task, st)}
     <span class="cicon big" aria-hidden="true">${taskIcon(task)}</span>
-    <span class="body"><span class="ttl one">${esc(task.title)}</span><span class="meta one">${esc(meta.join(' · '))}</span></span>
-    <span class="icon" aria-hidden="true">✎</span></button>`;
+    <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><span class="ttl one">${esc(task.title)}</span><span class="meta one">${esc(meta.join(' · '))}</span></button></div>`;
+}
+
+// Done for one person (a one-off task counts in any period)
+const didTask = (task, who, st = taskState(task)) => task.recurrence === 'once'
+  ? S.done.some((d) => d.task_id === task.id && d.done_by === who) : st.doneRows.some((d) => d.done_by === who);
+// Done for everyone it is given to
+const taskDoneAll = (task, st = taskState(task)) => (st.kind === 'assigned'
+  ? task.assignees.length > 0 && task.assignees.every((a) => didTask(task, a, st)) : st.done);
+// Is it mine to tick off (given to me, my role, or picked by me)?
+const taskMine = (task, st = taskState(task)) => (st.kind === 'open' ? st.took || st.doneByMe : st.forMe);
+// The box in front of a task: empty = not done (tap to finish), green ✓ = done.
+// A box that isn't yours to tick shows the state only.
+function taskBox(task, st = taskState(task)) {
+  if (!taskMine(task, st)) return tickBox(task, taskDoneAll(task, st), false);
+  return tickBox(task, st.doneByMe || (st.done && st.kind !== 'assigned'), true);
+}
+function tickBox(task, done, can) {
+  if (!can) return `<span class="tick ro ${done ? 'on' : ''}" role="img" aria-label="${esc(t(done ? 'tkIsDone' : 'tkNotDone'))}">${done ? '✓' : ''}</span>`;
+  return `<button class="tick ${done ? 'on' : ''}" data-act="${done ? 'undo' : 'done'}" data-id="${task.id}" aria-label="${esc(t(done ? 'undo' : 'markDone'))}">${done ? '✓' : ''}</button>`;
 }
 
 // Read a task: its text, and the answers after a line "FACIT" (parents always,
 // a child once the task is ticked off)
 function taskDialog(task) {
   const st = taskState(task);
+  const school = isSchoolTask(task);
   const [text, ...rest] = (task.notes || '').split(/^FACIT[ \t]*$/m);
   const facit = rest.join('\n').trim();
   const html = (x) => esc(x.trim()).replace(/\n/g, '<br>');
+  const mine = taskMine(task, st);
+  const doneMe = st.doneByMe || (st.done && st.kind !== 'assigned');
+  const meta = [task.due_date && task.recurrence === 'once' ? `${cap(weekdayName(task.due_date))} ${fmtDate(task.due_date, getLang())}` : recLabel(task)];
+  if (school) meta.unshift(`${subjIcon(subjectOf(task))} ${subjectOf(task)}`);
+  if (task.points) meta.push(`⭐ ${task.points}`);
+  // who it is for, and who has done it
+  const people = st.kind === 'assigned' ? task.assignees : [...new Set([...st.takers, ...st.doneRows.map((d) => d.done_by)])];
+  const status = people.filter((u) => u !== uid() || !mine).map((u) => { const ok = didTask(task, u, st);
+    return `<span class="chip ${ok ? 'yes' : ''}">${ok ? '✓' : '☐'} ${esc(memberName(u))}</span>`; }).join('');
+  let act = '';
+  if (mine) act = doneMe ? `<button type="button" data-act="undo" data-id="${task.id}">↩ ${esc(t('undo'))}</button>`
+    : `<button type="button" class="primary" data-act="done" data-id="${task.id}">✓ ${esc(t('markDone'))}</button>`;
+  else if (st.kind === 'open' && st.active && !st.done && !st.full) act = `<button type="button" class="primary" data-act="take" data-id="${task.id}">📌 ${esc(t('pk.pick'))}</button>`;
+  const chatKid = school ? (isParent() ? task.assignees.find((a) => children().some((c) => c.user_id === a)) : uid()) : null;
   openDialog(`<div class="form school-read">
     <h2>${esc(taskTitle(task))}</h2>
-    ${task.due_date ? `<p class="meta">${esc(cap(weekdayName(task.due_date)))} ${esc(fmtDate(task.due_date, getLang()))}</p>` : ''}
-    <div class="msg-body">${html(text)}</div>
+    <p class="meta">${esc(meta.join(' · '))}</p>
+    ${status ? `<div class="tk-who">${status}</div>` : ''}
+    ${text.trim() ? `<div class="msg-body">${html(text)}</div>` : ''}
     ${diktatSentences(task).length && canSpeak() ? `<button type="button" class="primary dk-open" data-act="diktat" data-id="${task.id}">🔊 ${esc(t('dk.open'))}</button>` : ''}
     ${facit ? (isParent() || st.done
       ? `<details class="facit"><summary>${esc(t('tkFacit'))}</summary><div class="msg-body">${html(facit)}</div></details>`
       : `<p class="hint">${esc(t('tkFacitLater'))}</p>`) : ''}
-    <div class="btns">${isParent() || task.created_by === uid() ? `<button type="button" data-act="editTask" data-id="${task.id}">✎ ${esc(t('edit'))}</button>` : ''}
+    <div class="btns">${act}${chatKid ? `<button type="button" data-act="lsAboutTask" data-id="${task.id}">💬 ${esc(t('ls.aboutTask'))}</button>` : ''}
+      ${isParent() || task.created_by === uid() ? `<button type="button" data-act="editTask" data-id="${task.id}">✎ ${esc(t('edit'))}</button>` : ''}
       <span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
+}
+
+// Planlæg: free tasks to pick, plans (parents) and the calendar – all planning in one place
+function viewPlanner() {
+  const tabs = ['tasks', ...(isParent() ? ['plans'] : []), 'cal'];
+  if (!tabs.includes(S.planTab)) S.planTab = isParent() ? 'plans' : 'tasks';
+  const cur = S.planTab;
+  const seg = `<div class="seg pt-seg">${tabs.map((k) =>
+    `<button data-act="planTab" data-id="${k}" class="${cur === k ? 'on' : ''}">${esc(t('pt.' + k))}</button>`).join('')}</div>`;
+  return seg + (cur === 'tasks' ? viewTasks() : cur === 'plans' ? viewPlan() : viewCalendar());
 }
 
 function viewPlan() {
@@ -1502,6 +1551,11 @@ function viewPlan() {
     // Long plans show what's overdue and the next few; the rest behind a button
     const long = dated.length > 10 && !S.planAll?.[p.id];
     const shown = long ? [...late, ...dated.filter(({ task }) => !isDone(task) && task.due_date >= td).slice(0, 6)] : items;
+    if (p.school) return `<div class="card plan">
+      <div class="plan-head"><div><h3>📚 ${esc(p.title)}</h3>${stats}</div>
+        <button class="icon" data-act="editPlan" data-id="${p.id}" aria-label="${t('edit')}">✎</button></div>
+      <div class="acts"><button class="small" data-act="lsGo" data-id="${esc((p.title.split('·')[0] || '').trim())}|${esc(p.title.split('·').pop().trim())}">📚 ${esc(t('ls.followUp'))} →</button>
+        <button class="small" data-act="newTask" data-id="${p.id}">＋ ${t('addTask')}</button></div></div>`;
     return `<div class="card plan">
       <div class="plan-head"><div><h3>${esc(p.title)}</h3>${p.notes ? `<p class="notes">${esc(p.notes)}</p>` : ''}${stats}</div>
         <button class="icon" data-act="editPlan" data-id="${p.id}" aria-label="${t('edit')}">✎</button></div>
@@ -2966,7 +3020,7 @@ function viewSchool() {
   const month = (m) => (m.sent_at || '').slice(0, 7);
   const months = [...new Set(list.map(month))];
   const mLabel = (ym) => (ym ? cap(new Date(`${ym}-15T12:00:00`).toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' })) : '');
-  return `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button>
+  return `<div class="toolbar"><button data-act="tab" data-id="lessons">‹ ${esc(t('tabs.lessons'))}</button>
       ${unread.length ? `<button data-act="scAllRead">✓ ${esc(t('sc.markAllRead'))}</button>` : ''}</div>
     ${unread.length ? `<div class="seg"><button data-act="scOnlyUnread" data-id="" class="${only ? '' : 'on'}">${esc(t('calFilterAll'))} (${S.schoolMsgs.length})</button>
       <button data-act="scOnlyUnread" data-id="1" class="${only ? 'on' : ''}">${esc(cap(t('sc.unread')))} (${unread.length})</button></div>` : ''}
@@ -3149,7 +3203,7 @@ function viewYearplan() {
         <div class="list tight">${hit.filter((x) => (x.subject || '–') === sub).map((x) => ypItemRow(x, false)).join('')}</div>`).join('')
       : `<p class="empty">${esc(t('yp.nothing'))}</p>`;
   }
-  return `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>
+  return `<div class="toolbar"><button data-act="tab" data-id="lessons">‹ ${esc(t('tabs.lessons'))}</button></div>
     ${kids.length > 1 ? `<div class="kind-chips">${kids.map((k) => `<button class="hchip ${k === S.ypChild ? 'on' : ''}" data-act="ypChild" data-id="${esc(k)}">${esc(personLabel(k))}</button>`).join('')}</div>` : ''}
     <div class="seg">${['week', 'month', 'year'].map((v) => `<button data-act="ypView" data-id="${v}" class="${r.view === v ? 'on' : ''}">${esc(t('yp.' + v))}</button>`).join('')}</div>
     <div class="kind-chips yp-subj"><button class="hchip ${S.ypSubject ? '' : 'on'}" data-act="ypSubject" data-id="">${esc(t('calFilterAll'))}</button>${subjects.map((sub) => `<button class="hchip ${sub === S.ypSubject ? 'on' : ''}" data-act="ypSubject" data-id="${esc(sub)}">${esc(sub)}</button>`).join('')}</div>
@@ -3441,7 +3495,7 @@ function viewDrills() {
       <div class="meta">${esc(t('dr.items', { n: d.items.length }))}${last ? ` · ${esc(t('dr.lastTime'))} ${drPct(last.score, last.total)}%` : ''}</div></div>
       <span class="meta">›</span></button>`;
   };
-  return `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>
+  return `<div class="toolbar"><button data-act="tab" data-id="lessons">‹ ${esc(t('tabs.lessons'))}</button></div>
     ${isParent() && kids.length ? `<div class="kind-chips">${[...kids, S.me].map((m) => `<button class="hchip ${m.user_id === who ? 'on' : ''}" data-act="drWho" data-id="${m.user_id}">${esc(m.user_id === uid() ? t('dr.you') : m.display_name)}</button>`).join('')}</div>` : ''}
     <h2>📈 ${esc(t('dr.progress', { name }))}</h2>
     <table class="dr-table"><thead><tr><th>${esc(t('dr.areaCol'))}</th><th>${esc(t('dr.firstCheck'))}</th><th>${esc(t('dr.lastCheck'))}</th><th>${esc(t('dr.practice'))}</th></tr></thead><tbody>${rows}</tbody></table>
@@ -3466,7 +3520,7 @@ function drStart(id) {
     const opts = drShuffle(it.o.map((text, k) => ({ text, ok: k === 0 })));
     return { ...it, opts };
   });
-  S.drPlay = { d, items, i: 0, picked: null, answers: [] };
+  S.drPlay = { d, items, i: 0, picked: null, answers: [], chosen: [] };
   drDraw();
 }
 
@@ -3501,7 +3555,7 @@ async function drFinish() {
     const ar = it.a || d.area;
     byArea[ar] = byArea[ar] || [0, 0];
     byArea[ar][1]++;
-    if (ok) { score++; byArea[ar][0]++; } else wrong.push(k);
+    if (ok) { score++; byArea[ar][0]++; } else wrong.push({ q: it.q, chosen: p.chosen[k] || '', right: it.o[0], area: ar, w: it.w || '' });
   });
   const total = p.items.length;
   S.drPlay = null;
@@ -3509,10 +3563,7 @@ async function drFinish() {
   const { data, error } = await sb.from('drill_attempts').insert(row).select().single();
   if (!error && data) { S.drillTries = [...(S.drillTries || []), data]; await drAutoTick(); }
   const pct = drPct(score, total);
-  const list = wrong.map((k) => {
-    const it = d.kind === 'check' ? d.items[k] : p.items[k];
-    return `<li><b>${esc(it.q.replace('___', '…'))}</b><br>✓ ${esc(it.o[0])} – ${esc(it.w || '')}</li>`;
-  }).join('');
+  const list = wrong.map(drWrongLi).join('');
   openDialog(`<div class="form dr-play">
     <h2>${pct >= 80 ? '🌟' : pct >= 50 ? '👍' : '💪'} ${score} / ${total} (${pct}%)</h2>
     <p>${esc(t(pct >= 80 ? 'dr.great' : pct >= 50 ? 'dr.good' : 'dr.keep'))}</p>
@@ -3554,129 +3605,250 @@ async function drAutoTick() {
   }
 }
 
-function drillsTeaser() {
-  if (!S.drills?.length) return '';
-  const who = isParent() ? (children()[0]?.user_id || uid()) : uid();
-  const last = drAttempts(who).at(-1);
-  return `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}${last ? ` · ${esc(isParent() ? memberName(who) + ' ' : '')}${drPct(last.score, last.total)}%` : ''} →</button>`;
-}
-
-
-// ------------------------------------------------------------ Skolearbejde
-// A child's own page for school plans (plans.school): this week's work day by day, what is
-// overdue, and each subject's progress. These tasks stay out of I dag and Opgaver.
+// ------------------------------------------------------------ Lektier
+// One place for school: each child's subjects (plans marked school), what is left in each,
+// results from Øvelser with every mistake, a chat per subject between parents and the child,
+// and (for parents) what comes from the school portals. School tasks stay out of I dag's
+// task list and Opgaver.
 const schoolPlanIds = () => new Set((S.plans || []).filter((p) => p.school).map((p) => p.id));
 const isSchoolTask = (task) => !!task.plan_id && schoolPlanIds().has(task.plan_id);
 const subjectOf = (task) => { const p = byId(S.plans, task.plan_id); return (p?.title || '').split('·').pop().trim(); };
 const SUBJ_ICON = { Dansk: '📖', Matematik: '➗', Engelsk: '💂', Fransk: '🗼', Naturfag: '🔬', Historie: '🏛️' };
 const SUBJ_ORDER = Object.keys(SUBJ_ICON);
 const subjIcon = (s) => SUBJ_ICON[s] || '📚';
-const studyKids = () => children().filter((m) => S.tasks.some((tk) => isSchoolTask(tk) && tk.assignees.includes(m.user_id)));
+const subjSort = (a, b) => ((SUBJ_ORDER.indexOf(a) + 1) || 99) - ((SUBJ_ORDER.indexOf(b) + 1) || 99) || a.localeCompare(b);
+const studyDone = (task, who) => S.done.some((d) => d.task_id === task.id && d.done_by === who);
+const studyTasks = (who) => S.tasks.filter((tk) => isSchoolTask(tk) && tk.assignees.includes(who) && tk.due_date)
+  .sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.remind_time || '').localeCompare(b.remind_time || ''));
+const studyKids = () => children().filter((m) => studyTasks(m.user_id).length || drAttempts(m.user_id).length
+  || (S.lessonMsgs || []).some((x) => x.child === m.user_id));
+const hasLessons = () => (isParent()
+  ? !!(studyKids().length || S.school || S.homework?.length || S.yearPlans?.length)
+  : !!(studyTasks(uid()).length || S.drills?.length || (S.lessonMsgs || []).some((x) => x.child === uid())));
 function studyWho() {
   if (!isParent()) return uid();
   const kids = studyKids();
   if (!S.studyWho || !kids.some((k) => k.user_id === S.studyWho)) S.studyWho = kids[0]?.user_id;
   return S.studyWho;
 }
-const studyDone = (task, who) => S.done.some((d) => d.task_id === task.id && d.done_by === who);
-const studyTasks = (who) => S.tasks.filter((tk) => isSchoolTask(tk) && tk.assignees.includes(who) && tk.due_date)
-  .sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.remind_time || '').localeCompare(b.remind_time || ''));
+const lsSubjects = (who) => [...new Set([...studyTasks(who).map(subjectOf),
+  ...(S.lessonMsgs || []).filter((m) => m.child === who).map((m) => m.subject)])].filter(Boolean).sort(subjSort);
 
 function studyRow(task, who, opts = {}) {
   const done = studyDone(task, who);
-  const me = who === uid();
   const subj = subjectOf(task);
-  const tick = me
-    ? `<button class="tick ${done ? 'on' : ''}" data-act="${done ? 'undo' : 'done'}" data-id="${task.id}" aria-label="${esc(t(done ? 'undo' : 'markDone'))}">${done ? '✓' : ''}</button>`
-    : `<span class="chip ${done ? 'yes' : ''}">${done ? '✓' : '○'}</span>`;
+  const late = !done && task.due_date < today();
   const mins = (task.notes || '').match(/^(\d+) minutter/)?.[1];
-  return `<div class="row mytask ${done ? 'is-done' : ''}">${tick}
+  const nChat = (S.lessonMsgs || []).filter((m) => m.task_id === task.id).length;
+  const meta = [opts.noSubj ? '' : subj, opts.date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : '', mins ? `${mins} min.` : ''].filter(Boolean).map(esc).join(' · ');
+  return `<div class="row mytask ${done ? 'is-done' : ''} ${late ? 'is-late' : ''}">${tickBox(task, done, who === uid())}
     <span class="cicon big" aria-hidden="true">${subjIcon(subj)}</span>
     <button type="button" class="body task-open" data-act="openTask" data-id="${task.id}"><div class="ttl one">${esc(taskTitle(task))}</div>
-      <div class="meta one">${esc([subj, opts.date ? `${weekdayName(task.due_date)} ${fmtDate(task.due_date, getLang())}` : '', mins ? `${mins} min.` : ''].filter(Boolean).join(' · '))}</div></button></div>`;
+      <div class="meta one">${late ? `<b class="late">⚠️ ${esc(t('ls.late'))}</b> · ` : ''}${meta}${nChat ? ` · 💬 ${nChat}` : ''}</div></button></div>`;
 }
 
-// Skolearbejde: latest check per area and the last rounds in Øvelser
-function studyDrills(who) {
+// ---- chat, one thread per child and subject
+const lsIsUnread = (m) => m.author !== uid() && !(m.read_by || []).includes(uid()) && (isParent() || m.child === uid());
+const lsUnread = (who, subj) => (S.lessonMsgs || []).filter((m) => lsIsUnread(m) && (!who || m.child === who) && (!subj || m.subject === subj));
+const lsWhen = (ts) => { const d = localDay(ts);
+  return `${d === today() ? t('td.today') : fmtDate(d, getLang())} ${new Date(ts).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}`; };
+
+function lsThread(who, subj) {
+  const msgs = (S.lessonMsgs || []).filter((m) => m.child === who && m.subject === subj);
+  if (lsUnread(who, subj).length && !S.lsMarking) { S.lsMarking = true; lsMarkRead(who, subj); }
+  const ref = S.lsRef && byId(S.tasks, S.lsRef);
+  const bubbles = msgs.map((m) => { const tk = m.task_id && byId(S.tasks, m.task_id);
+    return `<div class="ls-msg ${m.author === uid() ? 'me' : ''}">
+      <div class="ls-who">${esc(m.author === uid() ? t('ls.you') : memberName(m.author))} · ${esc(lsWhen(m.created_at))}</div>
+      ${tk ? `<button type="button" class="ls-ref" data-act="openTask" data-id="${tk.id}">📎 ${esc(taskTitle(tk))}</button>` : ''}
+      <div class="ls-body">${esc(m.body).replace(/\n/g, '<br>')}</div></div>`; }).join('');
+  return `<div class="card ls-chat" id="lsChat"><h2>💬 ${esc(t('ls.chat', { s: subj }))}</h2>
+    <div class="ls-msgs">${bubbles || `<p class="hint">${esc(t(isParent() ? 'ls.emptyParent' : 'ls.emptyChild', { name: memberName(who) }))}</p>`}</div>
+    <form id="lsForm" class="ls-form">
+      ${ref ? `<div class="ls-refbar"><span>📎 ${esc(taskTitle(ref))}</span><button type="button" class="icon" data-act="lsRefClear" aria-label="${esc(t('ls.noRef'))}">✕</button></div>` : ''}
+      <textarea name="body" rows="2" maxlength="2000" required placeholder="${esc(t('ls.placeholder'))}">${esc(S.lsDraft || '')}</textarea>
+      <button class="primary" type="submit">${esc(t('ls.send'))}</button></form></div>`;
+}
+async function lsMarkRead(who, subj) {
+  const { error } = await sb.rpc('lesson_read', { p_child: who, p_subject: subj });
+  if (error) return; // keep S.lsMarking so a failing call is not repeated on every redraw
+  (S.lessonMsgs || []).forEach((m) => { if (m.child === who && m.subject === subj && lsIsUnread(m)) m.read_by = [...(m.read_by || []), uid()]; });
+  S.lsMarking = false;
+  render();
+}
+async function lsSend(form) {
+  const body = String(new FormData(form).get('body') || '').trim();
+  const who = studyWho(), subj = S.lsSubj;
+  if (!body || !who || !subj) return;
+  const { data, error } = await sb.from('lesson_msgs').insert({ child: who, subject: subj, task_id: S.lsRef || null, body }).select().single();
+  if (error) return toast(t('ls.notSent'), true);
+  S.lessonMsgs = [...(S.lessonMsgs || []), data];
+  S.lsRef = null; S.lsDraft = '';
+  render();
+  document.getElementById('lsChat')?.scrollIntoView({ block: 'end' });
+}
+// jump to a subject's chat, with the text field ready
+function lsOpenChat(who, subj, { ref = null, draft = '' } = {}) {
+  if (who) S.studyWho = who;
+  Object.assign(S, { tab: 'lessons', lsSubj: subj, lsRef: ref, lsDraft: draft });
+  closeDialog(); render();
+  const box = document.querySelector('#lsForm textarea');
+  document.getElementById('lsChat')?.scrollIntoView({ block: 'center' });
+  box?.focus();
+}
+
+// ---- results from Øvelser: every round, and what went wrong
+function drWrongLi(w) {
+  return `<li><b>${esc(w.q.replace('___', '…'))}</b><br>${w.chosen ? `<span class="bad">✗ ${esc(w.chosen)}</span> → ` : ''}<span class="ok">✓ ${esc(w.right)}</span>${w.w ? `<br><small class="meta">${esc(w.w)}</small>` : ''}${RULES[w.area] ? ` <button type="button" class="link" data-act="drRules" data-id="${w.area}">📘 ${esc(t('dr.rulesBtn'))}</button>` : ''}</li>`;
+}
+// Older rounds stored the numbers of the wrong questions; those of a check (fixed order) can be read back
+function drWrongOf(a) {
+  const d = drSet(a.drill_id);
+  return (a.wrong || []).map((w) => {
+    if (w && typeof w === 'object') return w;
+    const it = d?.items?.[w];
+    return it && d.kind === 'check' && a.total === d.items.length ? { q: it.q, chosen: '', right: it.o[0], area: it.a || d.area, w: it.w || '' } : null;
+  });
+}
+function lsAttemptDlg(id) {
+  const a = (S.drillTries || []).find((x) => x.id === id);
+  if (!a) return;
+  const d = drSet(a.drill_id);
+  const wrong = drWrongOf(a);
+  const known = wrong.filter(Boolean);
+  const missing = a.total - a.score - known.length;
+  const areas = Object.entries(a.by_area || {}).map(([ar, [r, n]]) => `<span class="chip ${r === n ? 'yes' : r / n < 0.5 ? 'up' : ''}">${esc(t('dr.ar.' + ar))} ${r}/${n}</span>`).join('');
+  openDialog(`<div class="form dr-play">
+    <h2>${d?.kind === 'check' ? '🎯' : '✏️'} ${esc(d?.title || '')}</h2>
+    <p class="meta">${esc(memberName(a.user_id))} · ${esc(lsWhen(a.created_at))} · <b>${a.score} / ${a.total} (${drPct(a.score, a.total)}%)</b></p>
+    ${areas ? `<div class="tk-who">${areas}</div>` : ''}
+    ${known.length ? `<h3>${esc(t('ls.mistakes', { n: a.total - a.score }))}</h3><ul class="dr-review">${known.map(drWrongLi).join('')}</ul>`
+      : a.score === a.total ? `<p class="allgood">${esc(t('ls.noWrong'))}</p>` : ''}
+    ${missing > 0 ? `<p class="hint">${esc(t('ls.oldRound'))}</p>` : ''}
+    <div class="btns">${isParent() ? `<button type="button" data-act="lsAboutTry" data-id="${a.id}">💬 ${esc(t('ls.aboutTry'))}</button>` : ''}
+      <span class="grow"></span><button type="button" data-act="close">${esc(t('sc.close'))}</button></div></div>`);
+}
+function lsResults(who) {
   if (!S.drills?.length) return '';
-  const tries = drAttempts(who);
-  const { out, checks } = drProgress(who);
-  const lastCheck = checks.at(-1);
+  const tries = drAttempts(who).slice().reverse();
+  const { out } = drProgress(who);
   const weak = DR_AREAS.map((ar) => ({ ar, v: out[ar].last ?? out[ar].first ?? out[ar].prac })).filter((x) => x.v != null).sort((a, b) => a.v - b.v);
-  const recent = tries.slice().reverse().slice(0, 5).map((a) => `<div class="row compact"><div class="body"><div class="ttl">${drSet(a.drill_id)?.kind === 'check' ? '🎯 ' : '✏️ '}${esc(drSet(a.drill_id)?.title || '')}</div>
-    <div class="meta">${esc(fmtDate(localDay(a.created_at), getLang()))}</div></div>${drCell(drPct(a.score, a.total))}</div>`).join('');
-  return fold('studyDrills', `✏️ ${esc(t('tabs.drills'))}${lastCheck ? ` · ${esc(drSet(lastCheck.drill_id)?.title || '')} ${drPct(lastCheck.score, lastCheck.total)}%` : ''}`,
-    `${weak.length ? `<p class="hint">${esc(t('st.weakest'))}: ${weak.slice(0, 2).map((x) => `${esc(t('dr.ar.' + x.ar))} ${x.v}%`).join(', ')}</p>` : `<p class="hint">${esc(t('dr.noCheck'))}</p>`}
-     ${recent ? `<div class="list tight">${recent}</div>` : ''}
-     <button class="small" data-act="tab" data-id="drills">${esc(t('st.allDrills'))} →</button>`, tries.length);
+  const rows = DR_AREAS.map((ar) => `<tr><td>${esc(t('dr.ar.' + ar))}</td><td>${drCell(out[ar].first)}</td><td>${drCell(out[ar].last)}</td><td>${drCell(out[ar].prac)}</td></tr>`).join('');
+  const shown = S.lsAllTries ? tries : tries.slice(0, 6);
+  const list = shown.map((a) => { const d = drSet(a.drill_id); const nW = a.total - a.score;
+    return `<button type="button" class="row mrow" data-act="lsAttempt" data-id="${a.id}"><span class="body"><span class="ttl one">${d?.kind === 'check' ? '🎯 ' : '✏️ '}${esc(d?.title || '')}</span>
+      <span class="meta one">${esc(lsWhen(a.created_at))} · ${esc(nW ? t('ls.nWrong', { n: nW }) : t('ls.noWrong'))}</span></span>${drCell(drPct(a.score, a.total))}<span class="meta">›</span></button>`; }).join('');
+  return `<h2>📈 ${esc(t('ls.results'))}</h2>
+    ${weak.length ? `<p class="hint">${esc(t('st.weakest'))}: ${weak.slice(0, 2).map((x) => `${esc(t('dr.ar.' + x.ar))} ${x.v}%`).join(', ')}</p>` : ''}
+    ${tries.length ? `<div class="list tight">${list}</div>${tries.length > 6 ? `<button class="small" data-act="lsAllTries">${esc(t(S.lsAllTries ? 'st.less' : 'ls.allTries', { n: tries.length }))}</button>` : ''}`
+      : `<p class="hint">${esc(t('dr.noCheck'))}</p>`}
+    ${fold('lsAreas', `📊 ${esc(t('ls.areas'))}`, `<table class="dr-table"><thead><tr><th>${esc(t('dr.areaCol'))}</th><th>${esc(t('dr.firstCheck'))}</th><th>${esc(t('dr.lastCheck'))}</th><th>${esc(t('dr.practice'))}</th></tr></thead><tbody>${rows}</tbody></table><p class="hint">${esc(t('dr.how'))}</p>`)}
+    <div class="acts"><button class="small" data-act="tab" data-id="drills">✏️ ${esc(t(who === uid() ? 'ls.doDrills' : 'ls.drillsPage'))} →</button></div>`;
 }
 
-function viewStudy() {
+// ---- the page
+function viewLessons() {
+  const parent = isParent();
   const who = studyWho();
-  if (!who) return `<p class="empty">${esc(t('st.none'))}</p>`;
   const kids = studyKids();
+  const chips = parent && kids.length > 1 ? `<div class="kind-chips">${kids.map((k) => { const n = lsUnread(k.user_id).length;
+    return `<button class="hchip ${k.user_id === who ? 'on' : ''}" data-act="studyWho" data-id="${k.user_id}">${esc(k.display_name)}${n ? ` <span class="badge">${n}</span>` : ''}</button>`; }).join('')}</div>` : '';
+  if (!who) return `${chips}${parent ? lsSchool() : ''}${parent && lsSchool() ? '' : `<p class="empty">${esc(t('st.none'))}</p>`}`;
+  const subjects = lsSubjects(who);
+  if (S.lsSubj && !subjects.includes(S.lsSubj)) S.lsSubj = null;
+  if (S.lsSubj) return chips + lsSubject(who, S.lsSubj);
   const td = today();
   const all = studyTasks(who);
-  const subjects = [...new Set(all.map(subjectOf))].sort((a, b) => ((SUBJ_ORDER.indexOf(a) + 1) || 99) - ((SUBJ_ORDER.indexOf(b) + 1) || 99));
-  if (S.studySubj && !subjects.includes(S.studySubj)) S.studySubj = null;
-  const mine = all.filter((tk) => !S.studySubj || subjectOf(tk) === S.studySubj);
-  const ws = weekStart(td), we = addDays(ws, 6), nws = addDays(ws, 7), nwe = addDays(ws, 13);
-  const late = mine.filter((tk) => tk.due_date < td && !studyDone(tk, who));
-  const week = mine.filter((tk) => tk.due_date >= td && tk.due_date <= we);
+  const ws = weekStart(td), we = addDays(ws, 6);
+  const late = all.filter((tk) => tk.due_date < td && !studyDone(tk, who));
+  const now = all.filter((tk) => tk.due_date === td);
+  const week = all.filter((tk) => tk.due_date > td && tk.due_date <= we);
   const weekAll = all.filter((tk) => tk.due_date >= ws && tk.due_date <= we);
   const wDone = weekAll.filter((tk) => studyDone(tk, who)).length;
-  const next = mine.filter((tk) => tk.due_date >= nws && tk.due_date <= nwe);
-  const byDay = (list) => {
-    const days = [...new Set(list.map((tk) => tk.due_date))];
-    return days.map((d) => `<h3 class="subhead">${esc(d === td ? t('td.today') : cap(weekdayName(d)) + ' ' + fmtDate(d, getLang()))}</h3>
+  const byDay = (list) => [...new Set(list.map((tk) => tk.due_date))].map((d) => `<h3 class="subhead">${esc(cap(weekdayName(d)) + ' ' + fmtDate(d, getLang()))}</h3>
       <div class="list cols">${list.filter((tk) => tk.due_date === d).map((tk) => studyRow(tk, who)).join('')}</div>`).join('');
-  };
-  // per subject: done / all so far and in total
-  const subjCards = subjects.map((s) => {
+  const cards = subjects.map((s) => {
     const list = all.filter((tk) => subjectOf(tk) === s);
     const done = list.filter((tk) => studyDone(tk, who)).length;
-    const due = list.filter((tk) => tk.due_date <= td).length;
     const lateN = list.filter((tk) => tk.due_date < td && !studyDone(tk, who)).length;
+    const unread = lsUnread(who, s).length;
     const pct = list.length ? Math.round((100 * done) / list.length) : 0;
-    return `<button type="button" class="st-subj ${S.studySubj === s ? 'on' : ''}" data-act="studySubj" data-id="${esc(s)}">
-      <span class="st-ic">${subjIcon(s)}</span><span class="st-name">${esc(s)}</span>
+    return `<button type="button" class="st-subj" data-act="lsSubj" data-id="${esc(s)}">
+      <span class="st-ic">${subjIcon(s)}</span><span class="st-name">${esc(s)}${unread ? ` <span class="badge">💬 ${unread}</span>` : ''}</span>
       <span class="st-bar"><span style="width:${pct}%"></span></span>
-      <span class="meta">${esc(t('st.doneOf', { done, n: list.length }))}${lateN ? ` · <b class="late">${esc(t('st.late', { n: lateN }))}</b>` : due && done >= due ? ' · ✓' : ''}</span></button>`;
+      <span class="meta">${esc(t('ls.leftN', { n: list.length - done }))}${lateN ? ` · <b class="late">${esc(t('st.late', { n: lateN }))}</b>` : ''}</span></button>`;
   }).join('');
-  const rest = S.studyAll ? mine.filter((tk) => tk.due_date > nwe) : [];
-  return `${isParent() ? `<div class="toolbar"><button data-act="tab" data-id="today">‹ ${esc(t('tabs.today'))}</button></div>` : ''}
-    ${isParent() && kids.length > 1 ? `<div class="kind-chips">${kids.map((k) => `<button class="hchip ${k.user_id === who ? 'on' : ''}" data-act="studyWho" data-id="${k.user_id}">${esc(k.display_name)}</button>`).join('')}</div>` : ''}
+  return `${chips}
     <div class="st-head card">
       <div><b>${esc(t('st.thisWeek'))}</b><div class="meta">${esc(t('st.doneOf', { done: wDone, n: weekAll.length }))}</div></div>
       ${late.length ? `<div class="late"><b>⚠️ ${late.length}</b><div class="meta">${esc(t('st.overdue'))}</div></div>` : `<div><b>✓</b><div class="meta">${esc(t('st.noneLate'))}</div></div>`}
-      ${S.drills?.length ? `<button class="small" data-act="tab" data-id="drills">✏️ ${esc(t('tabs.drills'))}</button>` : ''}
     </div>
-    <div class="st-subjs">${subjCards}</div>
-    ${studyDrills(who)}
-    ${S.studySubj ? `<p class="hint">${esc(t('st.filtered', { s: S.studySubj }))} <button class="small" data-act="studySubj" data-id="">${esc(t('calFilterAll'))}</button></p>` : ''}
+    ${subjects.length ? `<h2>${esc(t('ls.subjects'))}</h2><div class="st-subjs">${cards}</div><p class="hint">${esc(t('ls.tapSubj'))}</p>` : ''}
     ${late.length ? `<h2>⚠️ ${esc(t('st.overdue'))}</h2><div class="list cols">${late.map((tk) => studyRow(tk, who, { date: true })).join('')}</div>` : ''}
-    <h2>📅 ${esc(t('st.week'))}</h2>${week.length ? byDay(week) : `<p class="allgood">${esc(t('st.weekFree'))}</p>`}
-    ${next.length ? fold('studyNext', `🗓️ ${esc(t('st.nextWeek'))}`, byDay(next), next.length) : ''}
-    ${S.studyAll ? byDay(rest) : ''}
-    <button class="small" data-act="studyAll">${esc(t(S.studyAll ? 'st.less' : 'st.all'))}</button>`;
+    <h2>📅 ${esc(t('td.today'))}</h2>${now.length ? `<div class="list cols">${now.map((tk) => studyRow(tk, who)).join('')}</div>` : `<p class="empty">${esc(t('ls.noneToday'))}</p>`}
+    ${week.length ? fold('lsWeek', `🗓️ ${esc(t('st.week'))}`, byDay(week), week.length) : ''}
+    ${lsResults(who)}
+    ${parent ? lsSchool() : ''}`;
 }
 
-// I dag: one line that leads to Skolearbejde instead of listing school tasks
-function studyTeaser() {
-  const who = isParent() ? null : uid();
-  const kids = who ? [S.me] : studyKids();
+function lsSubject(who, s) {
+  const list = studyTasks(who).filter((tk) => subjectOf(tk) === s);
+  const left = list.filter((tk) => !studyDone(tk, who));
+  const done = list.filter((tk) => studyDone(tk, who)).reverse();
+  const pct = list.length ? Math.round((100 * done.length) / list.length) : 0;
+  return `<div class="toolbar"><button data-act="lsSubj" data-id="">‹ ${esc(t('ls.allSubj'))}</button>
+      ${isParent() ? `<button data-act="lsChatGo">💬 ${esc(t('ls.writeTo', { name: memberName(who) }))}</button>` : ''}</div>
+    <div class="card ls-subj-head"><span class="st-ic">${subjIcon(s)}</span>
+      <div class="grow"><h2>${esc(s)}</h2><span class="st-bar"><span style="width:${pct}%"></span></span>
+      <span class="meta">${esc(t('st.doneOf', { done: done.length, n: list.length }))}</span></div></div>
+    <h2>${esc(t('ls.leftH'))} <small class="count">${left.length}</small></h2>
+    ${left.length ? `<div class="list cols">${left.map((tk) => studyRow(tk, who, { date: true, noSubj: true })).join('')}</div>` : `<p class="allgood">${esc(t('ls.allDone'))}</p>`}
+    ${done.length ? fold('lsDone', `✓ ${esc(t('ls.doneH'))}`, `<div class="list cols">${done.map((tk) => studyRow(tk, who, { date: true, noSubj: true })).join('')}</div>`, done.length) : ''}
+    ${s === 'Dansk' ? lsResults(who) : ''}
+    ${lsThread(who, s)}`;
+}
+
+// Parents: what comes from the school (messages, homework, the week's tasks, year plans)
+function lsSchool() {
+  const parts = [schoolLatest(), homeworkList(), schoolDay(today())].filter(Boolean).join('');
+  const yp = S.yearPlans?.length ? `<button class="small" data-act="tab" data-id="yearplan">📅 ${esc(t('tabs.yearplan'))} →</button>` : '';
+  if (!parts && !yp) return '';
+  return `<h2>🏫 ${esc(t('ls.fromSchool'))}</h2>${parts}${yp && !parts.includes('data-id="yearplan"') ? `<div class="acts">${yp}</div>` : ''}`;
+}
+
+// I dag for a child: today's and overdue school tasks with boxes, and one tap into each subject
+function lsToday() {
+  const me = uid(), td = today();
+  const all = studyTasks(me);
+  if (!all.length && !lsUnread(me).length) return '';
+  const due = all.filter((tk) => tk.due_date <= td && !studyDone(tk, me));
+  const doneToday = all.filter((tk) => tk.due_date === td && studyDone(tk, me));
+  const nxt = all.find((tk) => tk.due_date > td && !studyDone(tk, me));
+  const subjs = lsSubjects(me).map((s) => { const n = all.filter((tk) => subjectOf(tk) === s && !studyDone(tk, me)).length; const u = lsUnread(me, s).length;
+    return `<button class="hchip" data-act="lsSubj" data-id="${esc(s)}">${subjIcon(s)} ${esc(s)} <small>${n}</small>${u ? ` <span class="badge">💬 ${u}</span>` : ''}</button>`; }).join('');
+  return `<div class="mytasks-head"><h2>📚 ${esc(t('tabs.lessons'))}</h2>${due.length + doneToday.length ? `<span class="chip ${due.length ? '' : 'yes'}">${doneToday.length}/${due.length + doneToday.length}</span>` : ''}</div>
+    ${due.length ? `<div class="list cols">${due.map((tk) => studyRow(tk, me, { date: tk.due_date < td })).join('')}</div>`
+      : `<p class="allgood">${esc(nxt ? `${t('ls.doneTodayNext')} ${weekdayName(nxt.due_date)} ${fmtDate(nxt.due_date, getLang())}` : t('st.noneLate'))}</p>`}
+    ${subjs ? `<div class="kind-chips ls-chips">${subjs}</div>` : ''}`;
+}
+
+// I dag for parents: one line per child, and what's new from school
+function lsTeaser() {
   const td = today();
-  const parts = kids.map((m) => {
+  const parts = studyKids().map((m) => {
     const list = studyTasks(m.user_id);
     const todayN = list.filter((tk) => tk.due_date === td && !studyDone(tk, m.user_id)).length;
     const lateN = list.filter((tk) => tk.due_date < td && !studyDone(tk, m.user_id)).length;
-    if (!list.length) return '';
-    const nxt = list.find((tk) => tk.due_date > td && !studyDone(tk, m.user_id));
-    const now = todayN ? t('st.today', { n: todayN }) : nxt ? `${t('st.nextOn')} ${weekdayName(nxt.due_date)} ${fmtDate(nxt.due_date, getLang())}` : t('st.noneLate');
-    return `${isParent() ? esc(m.display_name) + ': ' : ''}${esc(now)}${lateN ? ` · ⚠️ ${esc(t('st.late', { n: lateN }))}` : ''}`;
-  }).filter(Boolean);
+    const u = lsUnread(m.user_id).length;
+    const bits = [todayN ? t('st.today', { n: todayN }) : t('ls.noneTodayShort'), lateN ? `⚠️ ${t('st.late', { n: lateN })}` : '', u ? `💬 ${u}` : ''].filter(Boolean);
+    return `${esc(m.display_name)}: ${esc(bits.join(' · '))}`;
+  });
+  const scU = S.school ? S.schoolMsgs.filter(schoolUnread).length : 0;
+  const hwN = (S.homework || []).filter((h) => !h.done && h.due_date && h.due_date >= td && h.due_date <= addDays(td, 1)).length;
+  if (scU) parts.push(`🏫 ${esc(t('sc.nUnread', { n: scU }))}`);
+  if (hwN) parts.push(`📝 ${esc(t('ls.hwN', { n: hwN }))}`);
   if (!parts.length) return '';
-  return `<button class="st-teaser card" data-act="tab" data-id="study"><span>📚 <b>${esc(t('tabs.study'))}</b></span><span class="meta">${parts.join(' · ')} ›</span></button>`;
+  return `<button class="st-teaser card" data-act="tab" data-id="lessons"><span>📚 <b>${esc(t('tabs.lessons'))}</b></span><span class="meta">${parts.join(' · ')} ›</span></button>`;
 }
 
 
@@ -3823,17 +3995,20 @@ const ACTIONS = {
     await run(sb.from('tasks').delete().eq('id', id)); closeDialog(); await refresh(); },
   done: async (id) => {
     const task = byId(S.tasks, id); const st = taskState(task);
+    closeDialog();
     if (st.kind === 'open' && !st.took) return toast(t('takeFirst'), true);
     await run(sb.from('task_done').insert({ task_id: id, period: st.period, done_on: today() }));
     toast(`${task.points ? `+${task.points} ⭐ · ` : '✓ '}${t('dn.moved')}`); await refresh();
   },
   undo: async (id) => {
     const task = byId(S.tasks, id);
+    closeDialog();
     const q = sb.from('task_done').delete().eq('task_id', id).eq('done_by', uid());
     await run(task.recurrence === 'once' ? q : q.eq('period', taskState(task).period));
     await refresh();
   },
   take: async (id) => {
+    closeDialog();
     await run(sb.rpc('take_task', { p_task: id, p_period: taskState(byId(S.tasks, id)).period }));
     await refresh();
   },
@@ -3864,7 +4039,7 @@ const ACTIONS = {
   // house
   hardRefresh: () => hardRefresh(),
   houseMode: (id) => { S.houseMode = id; render(); window.scrollTo(0, 0); },
-  planMode: (id) => { S.planMode = id; S.tab = 'plan'; render(); window.scrollTo(0, 0); },
+  planMode: (id) => { S.planMode = id; S.tab = 'plan'; S.planTab = 'plans'; render(); window.scrollTo(0, 0); },
   setupZone: (id) => { S.setupZone = id; render(); window.scrollTo(0, 0); },
   momentTab: (id) => { S.momentTab = id; render(); window.scrollTo(0, 0); },
   calFilter: (id) => { store('hl-calf', id); render(); },
@@ -4099,14 +4274,28 @@ const ACTIONS = {
   dkPrev: () => { const d = S.dk; if (!d) return; d.i = Math.max(d.i - 1, 0); dkDraw(); },
   dkDone: () => { const d = S.dk; S.dk = null; if (canSpeak()) speechSynthesis.cancel(); const tk = d && byId(S.tasks, d.id); if (tk) taskDialog(tk); else closeDialog(); },
   studyWho: (id) => { S.studyWho = id; render(); },
-  studySubj: (s) => { S.studySubj = s && S.studySubj !== s ? s : null; render(); },
-  studyAll: () => { S.studyAll = !S.studyAll; render(); },
+  lsSubj: (s) => { S.lsSubj = s || null; S.lsRef = null; S.lsDraft = ''; S.tab = 'lessons'; render(); window.scrollTo(0, 0); },
+  // "Carl|Dansk" from a school plan in Planlæg
+  lsGo: (id) => { const [name, subj] = id.split('|'); const kid = children().find((c) => c.display_name === name);
+    if (kid) S.studyWho = kid.user_id; ACTIONS.lsSubj(subj); },
+  lsChatGo: () => lsOpenChat(null, S.lsSubj),
+  lsRefClear: () => { S.lsRef = null; render(); },
+  lsAllTries: () => { S.lsAllTries = !S.lsAllTries; render(); },
+  lsAttempt: (id) => lsAttemptDlg(id),
+  lsAboutTask: (id) => { const tk = byId(S.tasks, id); if (!tk) return;
+    const kid = isParent() ? tk.assignees.find((a) => children().some((c) => c.user_id === a)) : uid();
+    lsOpenChat(kid, subjectOf(tk), { ref: tk.id }); },
+  lsAboutTry: (id) => { const a = (S.drillTries || []).find((x) => x.id === id); if (!a) return;
+    const d = drSet(a.drill_id);
+    lsOpenChat(a.user_id, 'Dansk', { draft: `${t('ls.about')} ${d?.title || ''} (${a.score}/${a.total}): ` }); },
+  planTab: (id) => { S.planTab = id; render(); window.scrollTo(0, 0); },
   drStart: (id) => drStart(id),
   drPick: (k) => {
     const p = S.drPlay;
     if (!p || p.picked != null) return;
     const ok = p.items[p.i].opts[+k].ok;
     p.answers[p.i] = ok;
+    p.chosen[p.i] = p.items[p.i].opts[+k].text;
     if (p.d.kind === 'check') { p.i++; p.picked = null; } else p.picked = +k;
     drDraw();
   },
@@ -4220,6 +4409,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('submit', (e) => {
+  if (e.target.id === 'lsForm') { e.preventDefault(); lsSend(e.target); return; }
   if (e.target.id === 'homeForm') {
     e.preventDefault();
     const fd = new FormData(e.target);

@@ -54,3 +54,21 @@ test('every exercise has a right answer and distinct options', () => {
     if (s.kind === 'check') assert.ok(all.areas[it.a], `area ${it.a}`);
   }
 });
+
+test('Lektier chat: parents and that child only; read marks', async () => {
+  await as(DAD, `insert into lesson_msgs(child, subject, body) values ($1, 'Dansk', 'Flot komma!')`, [KID]);
+  await as(KID, `insert into lesson_msgs(child, subject, body) values ($1, 'Dansk', 'Tak')`, [KID]);
+  await assert.rejects(as(KID, `insert into lesson_msgs(child, subject, body) values ($1, 'Dansk', 'hej')`, [KID2]));
+  await assert.rejects(as(KID, `insert into lesson_msgs(child, subject, body, author) values ($1, 'Dansk', 'x', $2)`, [KID, DAD]));
+  await assert.rejects(as(OTHER, `insert into lesson_msgs(child, subject, body) values ($1, 'Dansk', 'x')`, [KID]));
+  await assert.rejects(as(DAD, `insert into lesson_msgs(child, subject, body) values ($1, 'Dansk', '  ')`, [KID]));
+  assert.equal((await as(DAD, 'select * from lesson_msgs')).length, 2);
+  assert.equal((await as(KID, 'select * from lesson_msgs')).length, 2);
+  assert.equal((await as(KID2, 'select * from lesson_msgs')).length, 0);
+  assert.equal((await as(OTHER, 'select * from lesson_msgs')).length, 0);
+  await assert.rejects(as(KID, `update lesson_msgs set body = 'x'`));
+  assert.equal((await as(KID, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 1);
+  assert.equal((await as(KID2, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 0);
+  assert.equal((await as(DAD, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 1);
+  assert.equal((await as(DAD, `select lesson_read($1, 'Dansk') n`, [KID]))[0].n, 0);
+});
